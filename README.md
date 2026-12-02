@@ -1,4 +1,4 @@
-# Ticket Notification
+# TicketWatch
 
 Windows desktop app that watches movie ticket sites and alerts you when booking opens or a new theatre is added.
 
