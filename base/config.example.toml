@@ -1,0 +1,36 @@
+# Copy this file to config.toml and fill it in.
+
+[movie]
+name = "My Movie"   # just for the notification text
+
+# Open the movie on BookMyShow, choose your city, click "Book tickets",
+# and paste the URL of the showtimes page here. It looks like:
+# https://in.bookmyshow.com/buytickets/<movie>-chennai/movie-chen-ET00XXXXXX-MT/20261205
+# If booking isn't open yet, use the movie page URL with "buytickets" in it
+# from a friend's link, or build it from the ET code shown in the movie page URL.
+url = "https://in.bookmyshow.com/buytickets/your-movie-chennai/movie-chen-ET00000000-MT/20261205"
+
+# Which dates to watch. Either list them (YYYYMMDD) ...
+dates = []
+# ... or leave `dates` empty and watch today + the next N-1 days:
+days_ahead = 3
+
+[watch]
+interval_minutes = 5          # don't go much lower; BMS may block you
+headless = true               # set to false if checks keep getting blocked
+only_venues_matching = []     # e.g. ["PVR", "Sathyam", "Kasi"] to only alert for these
+
+# Fill in at least one of these. ntfy is the quickest to set up.
+
+[notify.ntfy]
+# 1. Install the "ntfy" app (Android/iOS)  2. Subscribe to a hard-to-guess topic name
+# 3. Put the same name here.
+topic = ""
+# server = "https://ntfy.sh"
+
+[notify.telegram]
+# Create a bot with @BotFather -> get the token.
+# Message your bot once, then open https://api.telegram.org/bot<TOKEN>/getUpdates
+# and copy "chat":{"id": ...}
+bot_token = ""
+chat_id = ""

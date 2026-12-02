@@ -1,0 +1,2 @@
+playwright>=1.45
+sounddevice>=0.4.6
