@@ -4,20 +4,23 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import hashlib
 import json
 import logging
+import shutil
 import socket
 import sys
 import threading
 import time
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 from ticketwatch import APP_NAME, autostart
 from ticketwatch.api import Api
 from ticketwatch.browser import BrowserWorker
 from ticketwatch.icon import write_icons
 from ticketwatch.notify import Notifier
-from ticketwatch.notify.channels import register_app_id
+from ticketwatch.notify.channels import AUMID, register_app_id
 from ticketwatch.notify.sound import Siren
 from ticketwatch.paths import UI_DIR, browser_profile_dir, data_dir
 from ticketwatch.store import Store
@@ -66,6 +69,28 @@ def listen_for_show(on_show) -> None:
                     on_show()
 
     threading.Thread(target=loop, name="instance", daemon=True).start()
+
+
+# ---------------------------------------------------------------- webview cache
+
+def drop_stale_ui_cache(storage: Path) -> None:
+    """Clear WebView2's page cache when the UI files have changed since the last start.
+
+    pywebview serves ui/ from the same localhost port every run, and its no-store header is lost
+    (bottle's static_file replaces it), so WebView2 would keep showing an old page after an update.
+    """
+    stamp = storage / "ui.stamp"
+    files = sorted(p for p in UI_DIR.rglob("*") if p.is_file())
+    now = hashlib.sha1("".join(f"{p.name}:{p.stat().st_size}:{p.stat().st_mtime_ns};" for p in files).encode()).hexdigest()
+    try:
+        if stamp.read_text() == now:
+            return
+    except OSError:
+        pass
+    for sub in ("Cache", "Code Cache"):
+        shutil.rmtree(storage / "EBWebView" / "Default" / sub, ignore_errors=True)
+    storage.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(now)
 
 
 # ---------------------------------------------------------------- the app
@@ -207,7 +232,11 @@ class App:
     def run(self) -> None:
         from ticketwatch.tray import Tray
 
-        png, _ = write_icons(data_dir())
+        png, ico = write_icons(data_dir())
+        try:  # group the taskbar button as TicketWatch (with its icon), not as Python
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(AUMID)
+        except (AttributeError, OSError):
+            pass
         try:
             register_app_id(png)
             autostart.set_enabled(bool(self.store.settings.get("autostart", True)))
@@ -223,7 +252,8 @@ class App:
         listen_for_show(self.show_window)
         self.browser.start()
         self.watcher.start()
-        self.webview.start(gui="edgechromium", debug="--debug" in sys.argv, private_mode=False,
+        drop_stale_ui_cache(data_dir() / "webview")
+        self.webview.start(gui="edgechromium", icon=str(ico), debug="--debug" in sys.argv, private_mode=False,
                            storage_path=str(data_dir() / "webview"))
         self.quit()
 

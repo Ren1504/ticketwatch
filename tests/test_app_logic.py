@@ -219,3 +219,26 @@ def test_api_validation_and_detail(store):
     assert d["ok"] and d["dates"][0]["sites"][0]["theatres"][0]["shows"][0]["time"] == "13:35"
     assert api.refresh()["watches"][0]["summary"]["label"] == "Open · 1 theatre"
     assert api.open_url("file:///c:/windows")["ok"] is False
+
+
+def test_stale_ui_cache_dropped_only_when_ui_changes(tmp_path, monkeypatch):
+    from ticketwatch import app
+
+    ui = tmp_path / "ui"
+    ui.mkdir()
+    (ui / "index.html").write_text("v1")
+    monkeypatch.setattr(app, "UI_DIR", ui)
+    storage = tmp_path / "webview"
+    cache = storage / "EBWebView" / "Default" / "Cache"
+
+    cache.mkdir(parents=True)
+    app.drop_stale_ui_cache(storage)  # first start: no stamp yet
+    assert not cache.exists()
+
+    cache.mkdir(parents=True)
+    app.drop_stale_ui_cache(storage)  # same UI: keep the cache
+    assert cache.exists()
+
+    (ui / "index.html").write_text("version 2")
+    app.drop_stale_ui_cache(storage)  # UI updated: clear it
+    assert not cache.exists()

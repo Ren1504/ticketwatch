@@ -9,7 +9,24 @@ A Windows desktop app that watches BookMyShow and District for movie bookings an
 
 Alerts can be a full-screen alarm, a Windows notification, a phone push (ntfy or Telegram) or an email. You choose which alert goes where in **Notifications**.
 
-## Run
+## Install
+
+Run `TicketWatch-Setup-<version>.exe`. It installs for your user only (no admin prompt) into `%LOCALAPPDATA%\Programs\TicketWatch` and adds Start menu and desktop shortcuts. Installing a newer version over an old one closes the running app first and keeps your watches and settings. Uninstall from **Settings > Apps**; your settings in `%APPDATA%\TicketWatch` are left in place.
+
+Requires Windows 10/11 with Microsoft Edge.
+
+### Build the installer
+
+Needs Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
+
+```
+.venv\Scripts\pip install -e . pyinstaller
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+```
+
+This writes `dist\TicketWatch\` (the app) and `dist\TicketWatch-Setup-<version>.exe` (the installer). The version comes from `ticketwatch/__init__.py`.
+
+## Run from source
 
 Requires Windows 10/11 with Microsoft Edge and Python 3.11+.
 
