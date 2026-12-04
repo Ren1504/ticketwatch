@@ -37,6 +37,8 @@ const ICON = {
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
   back: '<path d="M15 6l-6 6 6 6"/>',
+  next: '<path d="M9 6l6 6-6 6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
 
 // ------------------------------------------------------------------ formatting
@@ -44,6 +46,7 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 const fromYmd = s => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8));
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function dateLabel(s, short) {
   const d = fromYmd(s), t = new Date(); t.setHours(0, 0, 0, 0);
@@ -119,7 +122,9 @@ function go(view, opts = {}) {
   if (view === 'alerts') loadAlerts();
   if (view === 'home') { loadRecShows(); if (!S.recMovies) loadRecMovies(); }
   render();
-  document.getElementById('main').scrollTop = 0;
+  const main = document.getElementById('main');
+  main.scrollTop = 0;
+  main.firstElementChild?.classList.add('enter'); // fade in on page change only, not on every re-render
 }
 function renderNav() {
   const items = [['home', 'Home'], ['edit', 'New watch'], ['alerts', 'Alerts'], ['settings', 'Notifications']];
@@ -135,14 +140,12 @@ function renderWatcher() {
   const label = { idle: 'Watching', checking: 'Checking now', paused: 'Paused', error: 'Problem', starting: 'Starting' }[state] || 'Watching';
   const sub = state === 'checking' ? st.message : state === 'paused' ? 'No checks until you resume' :
     st.next_cycle ? `Next check ${until(st.next_cycle)}` : (st.message || '');
-  document.getElementById('watcher').replaceChildren(...[
-    h('div', { class: 'state' }, h('span', { class: 'dot ' + state }), h('span', { class: 'msg' }, label)),
-    h('span', { class: 'muted small sub' }, sub),
-    state === 'error' ? h('span', { class: 'small sub', style: { color: 'var(--red)' } }, st.message) : null,
-    h('div', { class: 'btns' },
-      h('button', { class: 'btn small', onclick: async () => { await call('check_now'); toast('Checking now…'); } }, 'Check now'),
-      h('button', { class: 'btn small', onclick: togglePause }, paused ? 'Resume' : 'Pause')),
-  ].filter(Boolean));
+  document.getElementById('watcher').replaceChildren(
+    h('span', { class: 'dot ' + state }),
+    h('div', { class: 'txt', title: state === 'error' ? st.message : sub },
+      h('span', { class: 'msg' }, label), h('span', { class: 'sub' }, state === 'error' ? st.message : sub)),
+    h('button', { class: 'icon-btn', 'aria-label': 'Check now', title: 'Check now', onclick: async () => { await call('check_now'); toast('Checking now…'); } }, svg(ICON.refresh, 16)),
+    h('button', { class: 'icon-btn', 'aria-label': paused ? 'Resume watching' : 'Pause watching', title: paused ? 'Resume' : 'Pause', onclick: togglePause }, svg(paused ? ICON.play : ICON.pause, 16)));
 }
 async function togglePause() {
   const paused = !S.boot.settings.paused;
@@ -207,10 +210,10 @@ function watchCard(w) {
       sm.problem ? h('span', { class: 'small', style: { color: 'var(--warn)' } }, sm.problem) : null,
       h('div', { class: 'watch-foot' },
         (w.sites || []).map(s => h('span', { class: 'tag plain' }, s === 'bms' ? 'BookMyShow' : 'District')),
-        h('span', { class: 'grow muted small' }, sm.last_checked ? `Checked ${ago(sm.last_checked)}` : ''),
-        h('button', { class: 'icon-btn', 'aria-label': `Edit ${w.movie.title}`, title: 'Edit', onclick: () => startDraft(w) }, svg(ICON.edit, 18)),
+        h('span', { class: 'grow muted small', title: sm.last_checked ? `Checked ${ago(sm.last_checked)}` : '' }, sm.last_checked ? `Checked ${ago(sm.last_checked)}` : ''),
+        h('span', { class: 'acts' }, h('button', { class: 'icon-btn', 'aria-label': `Edit ${w.movie.title}`, title: 'Edit', onclick: () => startDraft(w) }, svg(ICON.edit, 18)),
         h('button', { class: 'icon-btn', 'aria-label': w.active === false ? `Resume ${w.movie.title}` : `Pause ${w.movie.title}`, title: w.active === false ? 'Resume' : 'Pause', onclick: () => setActive(w, w.active === false) }, svg(w.active === false ? ICON.play : ICON.pause, 18)),
-        h('button', { class: 'icon-btn', 'aria-label': `Delete ${w.movie.title}`, title: 'Delete', onclick: () => deleteWatch(w) }, svg(ICON.trash, 18)))));
+        h('button', { class: 'icon-btn', 'aria-label': `Delete ${w.movie.title}`, title: 'Delete', onclick: () => deleteWatch(w) }, svg(ICON.trash, 18))))));
 }
 async function setActive(w, active) {
   if (await call('set_watch_active', w.id, active)) { toast(active ? 'Watching again' : 'Paused this watch'); TW.onPush(); }
@@ -227,7 +230,7 @@ function recShowsSection() {
   const shows = S.recShows || [];
   if (!shows.length) return h('div', { id: 'rec-shows' });
   return h('section', { id: 'rec-shows', class: 'stack' },
-    h('div', { class: 'spread' }, h('h2', {}, 'Recommended shows'), h('span', { class: 'muted small' }, 'Premium screens, your favourite theatres, evening shows and seats left')),
+    h('div', { class: 'sec-head' }, h('h2', {}, 'Recommended shows'), h('span', { class: 'muted small' }, 'Premium screens, your favourite theatres, evening shows and seats left')),
     h('div', { class: 'grid g-shows' }, shows.map(s => h('button', { class: 'show-card', onclick: () => call('open_url', s.url) },
       h('div', { class: 'spread' }, h('span', { class: 'time' }, time12(s.start.slice(11, 16))), s.format ? h('span', { class: 'tag' }, s.format) : null),
       h('span', { style: { fontWeight: 500 } }, s.theatre),
@@ -249,7 +252,7 @@ function recMoviesSection() {
   else if (!S.recMovies.length) body = h('span', { class: 'muted' }, 'No suggestions right now.');
   else body = h('div', { class: 'grid g-movies' }, S.recMovies.map(movieCard));
   return h('section', { id: 'rec-movies', class: 'stack' },
-    h('div', { class: 'spread' }, h('h2', {}, 'Recommended movies to watch for'),
+    h('div', { class: 'sec-head' }, h('h2', {}, 'Recommended movies to watch for'),
       h('span', { class: 'muted small' }, `Upcoming and now showing in ${S.boot.settings.city.name} on BookMyShow`)),
     body);
 }
@@ -277,7 +280,7 @@ function startDraft(w, movie) {
     movie: movie || null, city: S.boot.settings.city, dates: [], sites: ['bms', 'district'], theatre_mode: 'any',
     theatres: [], formats: [], languages: [], times: [], preset: '',
   };
-  S.dateRange = 21; S.movieQuery = ''; S.movieResults = null; S.theatreQuery = ''; S.previewMsg = '';
+  S.calMonth = null; S.movieQuery = ''; S.movieResults = null; S.theatreQuery = ''; S.previewMsg = '';
   go('edit');
   loadTheatres();
 }
@@ -341,7 +344,6 @@ function applyPreset(id) {
 }
 function viewEdit() {
   const d = S.draft, B = S.boot;
-  const dates = [...new Set([...upcomingDates(S.dateRange), ...d.dates])].sort();
   const movieStep = h('section', { class: 'card step' },
     h('h2', {}, h('span', { class: 'n' }, '1'), 'Movie, city and dates'),
     d.movie ? h('div', { class: 'picked' },
@@ -353,16 +355,15 @@ function viewEdit() {
         h('label', { class: 'field', for: 'movie-q' }, 'Search for a movie, or paste its BookMyShow link'),
         h('input', { id: 'movie-q', class: 'input', type: 'search', autocomplete: 'off', placeholder: 'e.g. Avengers', value: S.movieQuery, oninput: onMovieSearch }),
         resultsEl()),
-    h('div', { class: 'row', style: { alignItems: 'flex-end' } },
-      h('label', { class: 'field', style: { width: '240px' } }, 'City',
-        h('select', { onchange: e => { d.city = B.cities.find(c => c.bms === e.target.value); S.theatres = null; d.theatres = []; loadTheatres(); render(); } },
-          B.cities.map(c => h('option', { value: c.bms, selected: c.bms === d.city.bms ? true : null }, c.name))))),
-    h('div', { class: 'stack', style: { gap: '8px' } },
-      chips('Dates', dates, d.dates, v => { toggleIn(d.dates, v); d.preset = ''; }, v => dateLabel(v, true)),
-      h('div', { class: 'row' }, h('span', { class: 'lbl', style: { minWidth: '76px' } }),
-        S.dateRange < 60 ? h('button', { class: 'btn ghost small', onclick: () => { S.dateRange += 21; render(); } }, 'Show later dates') : null,
-        h('span', { class: 'hint' }, 'Pick the release date to hear the moment booking opens.'))),
-    chips('Sites', ['bms', 'district'], d.sites, v => toggleIn(d.sites, v), v => v === 'bms' ? 'BookMyShow' : 'District'));
+    h('div', { class: 'when' },
+      datePicker(),
+      h('div', { class: 'when-side' },
+        h('label', { class: 'field' }, 'City',
+          h('select', { onchange: e => { d.city = B.cities.find(c => c.bms === e.target.value); S.theatres = null; d.theatres = []; loadTheatres(); render(); } },
+            B.cities.map(c => h('option', { value: c.bms, selected: c.bms === d.city.bms ? true : null }, c.name)))),
+        h('div', { class: 'stack', style: { gap: '8px' } }, h('span', { class: 'field' }, 'Sites'),
+          h('div', { class: 'chips' }, ['bms', 'district'].map(v => h('button', { class: 'chip', 'aria-pressed': d.sites.includes(v) ? 'true' : 'false', onclick: () => { toggleIn(d.sites, v); render(); } }, v === 'bms' ? 'BookMyShow' : 'District')))),
+        pickedDates())));
 
   const presets = h('section', { class: 'step' },
     h('div', { class: 'spread' }, h('h2', {}, h('span', { class: 'n' }, '2'), 'Recommended presets'),
@@ -396,6 +397,52 @@ function viewEdit() {
     h('div', { class: 'savebar' }, h('span', { class: 'muted' }, summary),
       h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => go(d.id ? 'detail' : 'home', d.id ? { detailId: d.id } : {}) }, 'Cancel'),
         h('button', { class: 'btn primary', onclick: saveDraft, disabled: S.busy.save ? true : null }, d.id ? 'Save changes' : 'Start watching'))));
+}
+// Inline month calendar: tap days to toggle them. Past days are disabled; up to 6 months ahead.
+function datePicker() {
+  const d = S.draft, today = new Date(); today.setHours(0, 0, 0, 0);
+  if (!S.calMonth) {
+    const first = d.dates.slice().sort()[0], base = first ? fromYmd(first) : today;
+    S.calMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+  }
+  const m = S.calMonth, y = m.getFullYear(), mo = m.getMonth();
+  const minM = new Date(today.getFullYear(), today.getMonth(), 1), maxM = new Date(today.getFullYear(), today.getMonth() + 6, 1);
+  const move = n => { S.calMonth = new Date(y, mo + n, 1); rerenderDates(); };
+  const lead = (new Date(y, mo, 1).getDay() + 6) % 7, nDays = new Date(y, mo + 1, 0).getDate();
+  const cells = Array.from({ length: lead }, () => h('span', {}));
+  for (let i = 1; i <= nDays; i++) {
+    const day = new Date(y, mo, i), key = ymd(day), on = d.dates.includes(key);
+    cells.push(h('button', {
+      class: 'day' + (+day === +today ? ' today' : '') + ([0, 6].includes(day.getDay()) ? ' weekend' : ''),
+      disabled: day < today ? true : null, 'aria-pressed': on ? 'true' : 'false',
+      'aria-label': `${DAYS[day.getDay()]} ${i} ${FULL_MONTHS[mo]}${+day === +today ? ' (today)' : ''}`,
+      onclick: () => { toggleIn(d.dates, key); d.preset = ''; rerenderDates(); },
+    }, i));
+  }
+  return h('div', { id: 'date-picker', class: 'cal' },
+    h('div', { class: 'cal-head' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Previous month', disabled: m <= minM ? true : null, onclick: () => move(-1) }, svg(ICON.back, 18)),
+      h('b', { 'aria-live': 'polite' }, `${FULL_MONTHS[mo]} ${y}`),
+      h('button', { class: 'icon-btn', 'aria-label': 'Next month', disabled: m >= maxM ? true : null, onclick: () => move(1) }, svg(ICON.next, 18))),
+    h('div', { class: 'cal-grid', role: 'group', 'aria-label': 'Dates to watch' },
+      ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => h('span', { class: 'cal-dow', 'aria-hidden': 'true' }, x)), cells),
+    h('div', { class: 'cal-foot' },
+      h('button', { class: 'btn ghost small', onclick: () => { S.calMonth = minM; rerenderDates(); } }, 'Today'),
+      d.dates.length ? h('button', { class: 'btn ghost small', onclick: () => { d.dates = []; d.preset = ''; rerenderDates(); } }, 'Clear') : null));
+}
+function pickedDates() {
+  const d = S.draft, ds = d.dates.slice().sort();
+  return h('div', { id: 'picked-dates', class: 'stack', style: { gap: '8px' } },
+    h('span', { class: 'field' }, ds.length ? `Watching ${ds.length} date${ds.length === 1 ? '' : 's'}` : 'Dates'),
+    ds.length ? h('div', { class: 'picked-dates' }, ds.map(x => h('span', { class: 'dchip' }, dateLabel(x, true),
+      h('button', { 'aria-label': `Remove ${dateLabel(x)}`, onclick: () => { toggleIn(d.dates, x); d.preset = ''; rerenderDates(); } }, svg(ICON.x, 14))))) :
+      h('span', { class: 'hint' }, 'Tap days in the calendar. Pick the release date to hear the moment booking opens.'));
+}
+function rerenderDates() {
+  document.getElementById('date-picker')?.replaceWith(datePicker());
+  document.getElementById('picked-dates')?.replaceWith(pickedDates());
+  renderSavebar();
+  if (S.theatres !== null) rerenderTheatres(); // the preview button names the first date
 }
 function theatreStep() {
   const d = S.draft;
@@ -568,10 +615,8 @@ function viewSettings() {
   const screens = [['primary', 'Main monitor'], ['secondary', 'Second monitor'], ...(B.screens || []).map(x => [String(x.n), `Monitor ${x.n} (${x.width}×${x.height})`])];
   const cards = h('div', { class: 'grid g-cards' },
     h('section', { class: 'card stack' }, h('h3', {}, 'Full-screen alarm'),
-      h('span', { class: 'hint' }, 'A flashing, always-on-top alert with a siren, so you notice from across the room.'),
-      select('Show on', s.alarm.display, screens, v => saveSettings({ alarm: { display: v } })),
-      select('Siren plays on', s.alarm.audio_device, [['', 'Default speakers'], ...(B.devices || []).map(d => [d, d])], v => saveSettings({ alarm: { audio_device: v } })),
-      select('Ring for up to', s.alarm.minutes, [[1, '1 minute'], [3, '3 minutes'], [5, '5 minutes'], [10, '10 minutes']], v => saveSettings({ alarm: { minutes: +v } })),
+      select('Monitor', s.alarm.display, screens, v => saveSettings({ alarm: { display: v } })),
+      select('Sound output', s.alarm.audio_device, [['', 'Default speakers'], ...(B.devices || []).map(d => [d, d])], v => saveSettings({ alarm: { audio_device: v } })),
       test('alarm')),
     h('section', { class: 'card stack' }, h('h3', {}, 'Windows notification'),
       h('span', { class: 'hint' }, 'A normal Windows notification with a button that opens the booking page. It stays on screen until you dismiss it.'),

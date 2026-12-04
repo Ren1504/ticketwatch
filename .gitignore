@@ -31,3 +31,8 @@ GoogleService-Info.plist
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# build output
+*.egg-info/
+build/
+dist/

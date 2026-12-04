@@ -11,14 +11,16 @@
 </head>
 <body>
 <div class="app">
-  <nav class="side" aria-label="Main">
-    <div class="brand">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M15 6v12" stroke-dasharray="2 2.4"/></svg>
-      <span>TicketWatch</span>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div class="brand">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M15 6v12" stroke-dasharray="2 2.4"/></svg>
+        <span>TicketWatch</span>
+      </div>
+      <nav id="nav" class="nav" aria-label="Main"></nav>
+      <div id="watcher" class="status" aria-live="polite"></div>
     </div>
-    <div id="nav" class="nav"></div>
-    <div id="watcher" class="watcher-card" aria-live="polite"></div>
-  </nav>
+  </header>
   <main id="main" class="main" tabindex="-1">
     <div class="loading-screen"><div class="spinner" aria-hidden="true"></div><span>Starting TicketWatch…</span></div>
   </main>
