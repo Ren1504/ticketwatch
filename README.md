@@ -1,5 +1,39 @@
 # TicketWatch
 
-Windows desktop app that watches movie ticket sites and alerts you when booking opens or a new theatre is added.
+A Windows desktop app that watches BookMyShow and District for movie bookings and alerts you when:
 
-`base/` holds the original single-movie BookMyShow watcher (Python + Playwright) the app is built from.
+- booking opens for a date,
+- a new theatre starts selling,
+- a theatre opens another screen,
+- a new showtime appears.
+
+Alerts can be a full-screen alarm, a Windows notification, a phone push (ntfy or Telegram) or an email. You choose which alert goes where in **Notifications**.
+
+## Run
+
+Requires Windows 10/11 with Microsoft Edge and Python 3.11+.
+
+```
+python -m venv .venv
+.venv\Scripts\pip install -e .
+.venv\Scripts\pythonw -m ticketwatch
+```
+
+TicketWatch runs in the tray. Closing the window keeps it watching; use **Quit** in the tray menu to stop it.
+
+Options:
+
+- `--minimized`: start in the tray. This is how it starts with Windows.
+- `--check-once`: run one check of every watch and exit.
+- `--debug`: write verbose logs.
+
+Settings and history are stored in `%APPDATA%\TicketWatch`. To use a different folder, set `TICKETWATCH_HOME`.
+
+## Tests
+
+```
+.venv\Scripts\pip install pytest
+.venv\Scripts\python -m pytest
+```
+
+`base/` holds the original single-movie watcher that this app grew from.

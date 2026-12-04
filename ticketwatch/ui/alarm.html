@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TicketWatch alert</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font-family: Inter, 'Segoe UI', sans-serif; background: #C8102E; color: #fff; transition: background .15s, color .15s; }
+  body.flash { background: #FFD60A; color: #0E0F13; }
+  .wrap { height: 100%; padding: 6vh 6vw; display: flex; flex-direction: column; gap: 3.2vh; }
+  .top { display: flex; align-items: center; gap: 14px; }
+  .kind { border-radius: 999px; padding: 6px 18px; font-size: 18px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: currentColor; }
+  .kind span { color: #C8102E; }
+  body.flash .kind span { color: #FFD60A; }
+  .meta { font-size: 18px; font-weight: 500; opacity: .9; }
+  h1 { margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: clamp(40px, 6.4vw, 92px); line-height: 1.02; letter-spacing: -0.02em; }
+  p { margin: 0; font-size: clamp(20px, 2.4vw, 34px); line-height: 1.4; white-space: pre-line; max-width: 1400px; }
+  .actions { margin-top: auto; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; cursor: pointer; border-radius: 14px; min-height: 72px; }
+  .open { background: #0E0F13; color: #F2F2F4; border: 0; padding: 22px 44px; font-size: 26px; font-weight: 700; }
+  .dismiss { background: transparent; color: inherit; border: 2px solid currentColor; padding: 20px 36px; font-size: 22px; font-weight: 600; }
+  .hint { margin-left: auto; font-size: 16px; opacity: .9; }
+  button:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) { body, body.flash { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap" role="alertdialog" aria-labelledby="title" aria-describedby="body">
+  <div class="top"><span class="kind"><span id="kind">Alert</span></span><span class="meta" id="meta"></span></div>
+  <h1 id="title"></h1>
+  <p id="body"></p>
+  <div class="actions">
+    <button class="open" id="open">OPEN BOOKING PAGE</button>
+    <button class="dismiss" id="dismiss">Dismiss (Esc)</button>
+    <span class="hint">Flashes and rings until you dismiss it</span>
+  </div>
+</div>
+<script>
+'use strict';
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+async function start() {
+  const a = await window.pywebview.api.get();
+  document.getElementById('kind').textContent = a.label || 'Alert';
+  document.getElementById('meta').textContent = ['TicketWatch', a.site_name, 'just now'].filter(Boolean).join(' · ');
+  document.getElementById('title').textContent = a.title;
+  document.getElementById('body').textContent = a.body;
+  const open = document.getElementById('open');
+  open.textContent = a.site_name ? `OPEN ${a.site_name.toUpperCase()}` : 'OPEN BOOKING PAGE';
+  open.onclick = () => window.pywebview.api.open_site();
+  document.getElementById('dismiss').onclick = () => window.pywebview.api.dismiss();
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') window.pywebview.api.dismiss(); });
+  open.focus();
+  if (!reduce) setInterval(() => document.body.classList.toggle('flash'), 450);
+}
+if (window.pywebview && window.pywebview.api) start(); else window.addEventListener('pywebviewready', start);
+</script>
+</body>
+</html>

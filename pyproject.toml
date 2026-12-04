@@ -1,0 +1,31 @@
+[project]
+name = "ticketwatch"
+version = "0.1.0"
+description = "Windows desktop app that alerts you when movie bookings open, or new theatres, screens or showtimes appear."
+requires-python = ">=3.11"
+dependencies = [
+    "pywebview>=5.0",
+    "playwright>=1.45",
+    "pystray>=0.19",
+    "pillow>=10.0",
+    "sounddevice>=0.4.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.gui-scripts]
+ticketwatch = "ticketwatch.app:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["ticketwatch*"]
+
+[tool.setuptools.package-data]
+ticketwatch = ["ui/*", "notify/*.ps1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

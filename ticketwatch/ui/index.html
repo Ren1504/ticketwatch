@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TicketWatch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Main">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M15 6v12" stroke-dasharray="2 2.4"/></svg>
+      <span>TicketWatch</span>
+    </div>
+    <div id="nav" class="nav"></div>
+    <div id="watcher" class="watcher-card" aria-live="polite"></div>
+  </nav>
+  <main id="main" class="main" tabindex="-1">
+    <div class="loading-screen"><div class="spinner" aria-hidden="true"></div><span>Starting TicketWatch…</span></div>
+  </main>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<dialog id="confirm" class="confirm">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-body"></p>
+    <div class="row-end">
+      <button value="cancel" class="btn ghost">Cancel</button>
+      <button value="ok" id="confirm-ok" class="btn danger">Delete</button>
+    </div>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
