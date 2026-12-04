@@ -1,6 +1,6 @@
 [project]
 name = "ticketwatch"
-version = "0.1.0"
+version = "1.0.0"
 description = "Windows desktop app that alerts you when movie bookings open, or new theatres, screens or showtimes appear."
 requires-python = ">=3.11"
 dependencies = [

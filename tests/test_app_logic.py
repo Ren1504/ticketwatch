@@ -173,12 +173,13 @@ def test_watcher_end_to_end(store):
     assert [a["kind"] for a in watcher.check(w, "bms", DATE)] == ["theatre"]
     assert sorted(a["kind"] for a in watcher.check(w, "bms", DATE)) == ["screen", "showtime"]
 
-    # Default matrix: showtime goes to toast + push only; the others ring the alarm too.
+    # Default matrix: showtime goes to the toast only; the others ring the alarm too.
+    # Push and email are switched off in this version even though the matrix still ticks them.
     kinds_by_channel = {}
     for ch, kind, _ in notifier.sent:
         kinds_by_channel.setdefault(kind, set()).add(ch)
-    assert kinds_by_channel["open"] == {"alarm", "toast", "push", "email"}
-    assert kinds_by_channel["showtime"] == {"toast", "push"}
+    assert kinds_by_channel["open"] == {"alarm", "toast"}
+    assert kinds_by_channel["showtime"] == {"toast"}
     assert len(store.alerts) == 4 and store.alerts[0]["sent"]
     assert store.data["status"][w["id"]]["bms"][DATE]["status"] == OPEN
     assert {c["name"] for c in store.catalogue("chennai")} == {"PVR: Palazzo", "Sathyam Cinemas"}

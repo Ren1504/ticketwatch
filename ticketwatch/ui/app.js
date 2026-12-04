@@ -380,7 +380,7 @@ function viewEdit() {
 
   const m = B.settings.matrix;
   const kinds = Object.entries(B.kinds).map(([k, label]) => {
-    const on = Object.entries(m[k] || {}).filter(([, v]) => v).map(([c]) => B.channels[c]);
+    const on = Object.entries(m[k] || {}).filter(([c, v]) => v && B.channels[c]).map(([c]) => B.channels[c]);
     return h('li', {}, h('b', {}, label), ': ', on.length ? on.join(', ') : 'off');
   });
   const alertsStep = h('section', { class: 'card step' },
@@ -580,7 +580,7 @@ function viewAlerts() {
       h('span', { class: 'pill k-' + a.kind }, a.label),
       h('div', { class: 'main-col' }, h('b', {}, a.title), h('span', { class: 'muted' }, a.detail),
         h('span', { class: 'muted small' }, `${a.movie} · ${a.date_label} · ${a.site_name}`),
-        h('span', { class: 'muted small' }, a.sent && a.sent.length ? 'Sent to: ' + a.sent.map(c => S.boot.channels[c]).join(', ') : 'Not sent anywhere (no channel on for this alert type)')),
+        h('span', { class: 'muted small' }, a.sent && a.sent.length ? 'Sent to: ' + a.sent.map(c => S.boot.channels[c] || c).join(', ') : 'Not sent anywhere (no channel on for this alert type)')),
       h('div', { class: 'side-col' }, h('span', { class: 'muted small' }, ago(a.time)),
         a.url ? h('button', { class: 'btn small', onclick: () => call('open_url', a.url) }, `Open ${a.site_name}`) : null)))) :
       h('div', { class: 'empty' }, h('h2', {}, 'No alerts yet'), h('span', { class: 'muted' }, 'When booking opens or something new appears for a watch, it shows up here.')));
@@ -621,13 +621,13 @@ function viewSettings() {
     h('section', { class: 'card stack' }, h('h3', {}, 'Windows notification'),
       h('span', { class: 'hint' }, 'A normal Windows notification with a button that opens the booking page. It stays on screen until you dismiss it.'),
       test('toast')),
-    h('section', { class: 'card stack' }, h('h3', {}, 'Phone push'),
+    B.channels.push && h('section', { class: 'card stack' }, h('h3', {}, 'Phone push'),
       h('span', { class: 'hint' }, 'Easiest: install the free ntfy app, subscribe to a topic name nobody would guess, and put it here.'),
       field('ntfy topic', s.ntfy.topic, v => saveSettings({ ntfy: { topic: v.trim() } }), { placeholder: 'a-hard-to-guess-topic' }),
       field('Telegram bot token', '', v => saveSettings({ telegram: { bot_token: v.trim() } }), { type: 'password', placeholder: s.telegram.bot_token_set ? 'Saved (type to replace)' : 'From @BotFather', autocomplete: 'off' }),
       field('Telegram chat ID', s.telegram.chat_id, v => saveSettings({ telegram: { chat_id: v.trim() } }), { placeholder: 'Your chat ID' }),
       test('push')),
-    h('section', { class: 'card stack' }, h('h3', {}, 'Email'),
+    B.channels.email && h('section', { class: 'card stack' }, h('h3', {}, 'Email'),
       h('span', { class: 'hint' }, 'For Gmail use smtp.gmail.com, port 587, your address and a Google “app password”. Passwords are encrypted for your Windows account.'),
       field('Send alerts to', s.email.to, v => saveSettings({ email: { to: v.trim() } }), { type: 'email', placeholder: 'you@example.com' }),
       h('div', { class: 'row', style: { flexWrap: 'nowrap' } },

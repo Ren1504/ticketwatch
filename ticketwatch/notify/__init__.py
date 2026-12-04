@@ -10,7 +10,11 @@ from ticketwatch.notify import channels
 
 log = logging.getLogger(__name__)
 
-CHANNEL_NAMES = {"alarm": "Full-screen alarm", "toast": "Windows notification", "push": "Phone push", "email": "Email"}
+ALL_CHANNEL_NAMES = {"alarm": "Full-screen alarm", "toast": "Windows notification", "push": "Phone push",
+                     "email": "Email"}
+# Phone push and email are built but held back for a later version. Add them here to switch them on.
+ENABLED_CHANNELS = ("alarm", "toast")
+CHANNEL_NAMES = {c: ALL_CHANNEL_NAMES[c] for c in ENABLED_CHANNELS}
 KIND_LABELS = {KIND_OPEN: "Booking open", KIND_THEATRE: "New theatre", KIND_SCREEN: "New screen",
                KIND_SHOWTIME: "New showtime"}
 
@@ -66,7 +70,7 @@ class Notifier:
     def dispatch(self, alert: dict) -> list[str]:
         """Send on every channel enabled for this kind. Returns the channels that worked."""
         s = self.store.settings
-        wanted = [c for c, on in s["matrix"].get(alert["kind"], {}).items() if on]
+        wanted = [c for c, on in s["matrix"].get(alert["kind"], {}).items() if on and c in ENABLED_CHANNELS]
         sent = []
         for ch in wanted:
             try:
@@ -110,6 +114,8 @@ class Notifier:
                  "body": "This is what a TicketWatch alert looks like.\nPress Esc or Dismiss to close.",
                  "url": "https://in.bookmyshow.com/", "site_name": "BookMyShow", "movie": "Test movie",
                  "date_label": datetime.now().strftime("%a %d %b"), "theatre": "Test theatre", "shows": []}
+        if channel not in ENABLED_CHANNELS:
+            raise RuntimeError("That alert type isn't available in this version.")
         if not self.send(channel, alert):
             setup = {"push": "Add an ntfy topic or a Telegram bot first.",
                      "email": "Fill in the address and mail server first.",
