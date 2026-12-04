@@ -16,8 +16,10 @@ Requires Windows 10/11 with Microsoft Edge and Python 3.11+.
 ```
 python -m venv .venv
 .venv\Scripts\pip install -e .
-.venv\Scripts\pythonw -m ticketwatch
+.venv\Scripts\ticketwatch.exe
 ```
+
+The `pip install -e .` step is required. Without it, the app only starts from inside this folder, and `pythonw` hides the error.
 
 TicketWatch runs in the tray. Closing the window keeps it watching; use **Quit** in the tray menu to stop it.
 
