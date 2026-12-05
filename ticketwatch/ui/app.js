@@ -8,7 +8,7 @@ function h(tag, attrs, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === null || v === undefined || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') for (const [sk, sv] of Object.entries(v)) { if (sk.startsWith('--')) el.style.setProperty(sk, sv); else el.style[sk] = sv; }
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'value') el.value = v;
     else if (k === 'checked') el.checked = !!v;
@@ -197,26 +197,28 @@ function posterEl(movie, cls = 'poster') {
 }
 // A watch is printed as a paper cinema ticket: details on the left, a tear-off stub with the status on the right.
 const serial = id => String(parseInt(String(id || '0').slice(0, 6), 16) % 1e6 || 0).padStart(6, '0');
-function ticketStub(sm) {
-  if (sm.tone === 'open') return h('div', { class: 't-stub' }, h('span', { class: 'stamp' }, 'Open'), h('span', { class: 'big' }, sm.count ?? ''), h('span', { class: 'word' }, sm.count === 1 ? 'Theatre' : 'Theatres'));
+function ticketStub(sm, no) {
+  const edge = [h('span', { class: 'vert', 'aria-hidden': 'true' }, 'Admit one'), h('span', { class: 'no' }, `No. ${no}`)];
+  if (sm.tone === 'open') return h('div', { class: 't-stub' }, h('span', { class: 'stamp' }, 'Open'), h('span', { class: 'big' }, sm.count ?? ''), h('span', { class: 'word' }, sm.count === 1 ? 'Theatre' : 'Theatres'), edge);
   const word = (sm.label || '').split(' · ')[0];
   // [line above, big word, line below]
   const [top, big, bottom] = { 'Not open yet': ['Booking', 'Not open', 'yet'], 'Waiting for first check': ['First check', 'Soon', ''],
     Paused: ['Watch', 'Paused', ''], Finished: ['Dates', 'Over', ''], 'Blocked, retrying': ['Site', 'Blocked', 'retrying'], 'Check failed': ['Check', 'Failed', ''] }[word] || ['Status', word, ''];
   return h('div', { class: 't-stub ' + (sm.tone === 'warn' ? 'warn' : 'muted') },
-    h('span', { class: 'word' }, top), h('span', { class: 'big' }, big), bottom ? h('span', { class: 'word' }, bottom) : null);
+    h('span', { class: 'word' }, top), h('span', { class: 'big' }, big), bottom ? h('span', { class: 'word' }, bottom) : null, edge);
 }
 function watchCard(w) {
   const sm = w.summary || {};
   const theatres = w.theatre_mode === 'selected' ? `${w.theatres.length} selected theatre${w.theatres.length === 1 ? '' : 's'}` : 'Any theatre';
   const filters = [...(w.formats || []), ...(w.languages || []), ...(w.times || [])];
-  const paused = w.active === false;
+  const paused = w.active === false, no = serial(w.id);
+  const tilt = ((parseInt(no, 10) % 7) - 3) * 0.12; // real tickets never sit perfectly straight
   return h('article', { class: 'watch' },
-    h('div', { class: 'ticket' + (paused ? ' paused' : '') },
+    h('div', { class: 'ticket paper' + (paused ? ' paused' : ''), style: { '--tilt': `${tilt}deg` } },
       h('div', { class: 't-main' },
         posterEl(w.movie),
         h('div', { class: 't-body' },
-          h('div', { class: 't-top' }, h('span', {}, 'Admit one'), h('span', { class: 'serial' }, `No. ${serial(w.id)}`)),
+          h('div', { class: 't-top' }, h('span', {}, 'Admit one'), h('span', { class: 'serial' }, `No. ${no}`)),
           h('button', { class: 't-title', onclick: () => openDetail(w.id) }, w.movie.title),
           h('span', { class: 't-line mono' }, `${w.city.name} · ${datesSummary(w.dates)}`),
           h('span', { class: 't-line' }, theatres + (filters.length ? ' · ' + filters.join(', ') : '')),
@@ -227,7 +229,7 @@ function watchCard(w) {
             h('button', { class: 'icon-btn', 'aria-label': `Edit ${w.movie.title}`, title: 'Edit', onclick: () => startDraft(w) }, svg(ICON.edit, 17)),
             h('button', { class: 'icon-btn', 'aria-label': paused ? `Resume ${w.movie.title}` : `Pause ${w.movie.title}`, title: paused ? 'Resume' : 'Pause', onclick: () => setActive(w, paused) }, svg(paused ? ICON.play : ICON.pause, 17)),
             h('button', { class: 'icon-btn', 'aria-label': `Delete ${w.movie.title}`, title: 'Delete', onclick: () => deleteWatch(w) }, svg(ICON.trash, 17))))),
-      ticketStub(sm)));
+      ticketStub(sm, no)));
 }
 async function setActive(w, active) {
   if (await call('set_watch_active', w.id, active)) { toast(active ? 'Watching again' : 'Paused this watch'); TW.onPush(); }
@@ -245,7 +247,7 @@ function recShowsSection() {
   if (!shows.length) return h('div', { id: 'rec-shows' });
   return h('section', { id: 'rec-shows', class: 'stack' },
     h('div', { class: 'sec-head' }, h('h2', {}, 'Recommended shows'), h('span', { class: 'muted small' }, 'Premium screens, your favourite theatres, evening shows and seats left')),
-    h('div', { class: 'grid g-shows' }, shows.map(s => h('button', { class: 'show-card', title: `Open ${s.site}`, onclick: () => call('open_url', s.url) },
+    h('div', { class: 'grid g-shows' }, shows.map(s => h('button', { class: 'show-card paper', title: `Open ${s.site}`, onclick: () => call('open_url', s.url) },
       h('span', { class: 'time' }, time12(s.start.slice(11, 16)).slice(0, -3), h('small', {}, time12(s.start.slice(11, 16)).slice(-2))),
       h('span', { class: 'th-name' }, s.theatre),
       h('span', { class: 'meta' }, [s.movie, dateLabel(s.date, true), s.format, s.site].filter(Boolean).join(' · ')),

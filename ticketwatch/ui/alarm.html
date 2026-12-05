@@ -8,18 +8,29 @@
   /* A giant paper ticket on a background that flashes cinema red and black. */
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
-  body { font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; background: #C8102E; color: #1D1815; display: flex; align-items: center; justify-content: center; padding: 5vh 5vw; transition: background .12s; }
-  body.flash { background: #0B0A09; }
+  body { font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; background: #C8102E; color: #241C17; display: flex; align-items: center; justify-content: center; padding: 5vh 5vw; transition: background .12s; }
+  body.flash { background: #221D1A; }
+  .shadow { width: min(1500px, 100%); filter: drop-shadow(0 30px 50px rgba(0, 0, 0, .45)); }
+  /* the same printed ticket as the app: cut corners, notches and punched holes on the tear line, red frame */
   .ticket {
-    --stub: clamp(170px, 18vw, 260px); --notch: clamp(18px, 2vw, 28px);
-    width: min(1500px, 100%); min-height: min(640px, 88vh); display: grid; grid-template-columns: 1fr var(--stub);
-    border-radius: 10px; filter: drop-shadow(0 30px 50px rgba(0, 0, 0, .5));
-    background: linear-gradient(180deg, #F3EBDD, #E8DDC9);
-    -webkit-mask:
-      radial-gradient(circle at calc(100% - var(--stub)) 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) top / 100% 51% no-repeat,
-      radial-gradient(circle at calc(100% - var(--stub)) 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) bottom / 100% 51% no-repeat;
+    --stub: clamp(170px, 18vw, 260px); --c: clamp(16px, 1.6vw, 24px); --n: clamp(18px, 2vw, 28px); --x: calc(100% - var(--stub));
+    --cut:
+      radial-gradient(circle at 0 0, #0000 var(--c), #000 calc(var(--c) + .5px)),
+      radial-gradient(circle at 100% 0, #0000 var(--c), #000 calc(var(--c) + .5px)),
+      radial-gradient(circle at 0 100%, #0000 var(--c), #000 calc(var(--c) + .5px)),
+      radial-gradient(circle at 100% 100%, #0000 var(--c), #000 calc(var(--c) + .5px)),
+      radial-gradient(circle at var(--x) 0, #0000 var(--n), #000 calc(var(--n) + .5px)),
+      radial-gradient(circle at var(--x) 100%, #0000 var(--n), #000 calc(var(--n) + .5px));
+    min-height: min(640px, 88vh); display: grid; grid-template-columns: 1fr var(--stub); transform: rotate(-.4deg);
+    background:
+      radial-gradient(circle, #1F1A17 3px, transparent 3.6px) calc(var(--x) - 5px) 30px / 10px 14px repeat-y,
+      radial-gradient(130% 140% at 50% 50%, transparent 55%, rgba(120, 84, 40, .16) 100%),
+      linear-gradient(180deg, #F4E9D2, #E9DABD);
+    -webkit-mask: var(--cut); -webkit-mask-composite: source-in; mask: var(--cut); mask-composite: intersect;
   }
-  .main { padding: clamp(24px, 4vh, 48px) clamp(28px, 3.6vw, 60px); display: flex; flex-direction: column; gap: clamp(14px, 2.4vh, 26px); min-width: 0; }
+  .main::before { content: ''; position: absolute; inset: clamp(14px, 1.4vw, 20px); border: 5px double rgba(176, 13, 39, .55); border-radius: 4px; pointer-events: none; }
+  .vert { position: absolute; right: clamp(14px, 1.4vw, 22px); top: 50%; transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl; font: 600 clamp(12px, 1vw, 15px)/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .4em; text-transform: uppercase; color: #B00D27; }
+  .main { position: relative; padding: clamp(34px, 5vh, 60px) clamp(40px, 4.4vw, 72px); display: flex; flex-direction: column; gap: clamp(14px, 2.4vh, 26px); min-width: 0; }
   .top { display: flex; justify-content: space-between; gap: 20px; font: 600 clamp(13px, 1.1vw, 17px)/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .16em; text-transform: uppercase; color: #B00D27; padding-bottom: 14px; border-bottom: 2px solid rgba(29, 24, 21, .18); }
   .top .meta { color: #7A6D60; letter-spacing: .08em; }
   h1 { margin: 0; font-family: Oswald, 'Bahnschrift SemiCondensed', 'Arial Narrow', sans-serif; font-weight: 600; text-transform: uppercase; font-size: clamp(44px, 6.6vw, 110px); line-height: .98; letter-spacing: .005em; }
@@ -30,16 +41,16 @@
   .open:hover { background: #DA1A39; }
   .dismiss { background: transparent; color: #1D1815; border: 2px solid #1D1815; padding: 16px 30px; font-size: 20px; font-weight: 600; }
   .hint { margin-left: auto; font: 500 14px/1.4 'IBM Plex Mono', Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; color: #7A6D60; }
-  .stub { border-left: 3px dashed rgba(29, 24, 21, .32); margin: clamp(24px, 4vh, 44px) 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 16px; text-align: center; }
-  .stamp { font: 600 clamp(26px, 2.6vw, 42px)/1.05 Oswald, 'Arial Narrow', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #B00D27; border: 4px solid currentColor; border-radius: 4px; padding: 6px 14px; transform: rotate(-6deg); }
+  .stub { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 44px 0 20px; text-align: center; }
+  .stamp { font: 600 clamp(26px, 2.6vw, 42px)/1.05 Oswald, 'Arial Narrow', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #B00D27; border: 4px solid currentColor; border-radius: 4px; padding: 6px 14px; transform: rotate(-6deg); mix-blend-mode: multiply; opacity: .9; }
   .stub .small { font: 600 13px/1.4 'IBM Plex Mono', Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; color: #7A6D60; }
   button:focus-visible { outline: 4px solid #1D1815; outline-offset: 4px; }
-  @media (max-width: 900px) { .ticket { grid-template-columns: 1fr; -webkit-mask: none; } .stub { display: none; } }
+  @media (max-width: 900px) { .ticket { grid-template-columns: 1fr; -webkit-mask: none; mask: none; } .stub { display: none; } }
   @media (prefers-reduced-motion: reduce) { body { transition: none; } }
 </style>
 </head>
 <body>
-<div class="ticket" role="alertdialog" aria-labelledby="title" aria-describedby="body">
+<div class="shadow"><div class="ticket" role="alertdialog" aria-labelledby="title" aria-describedby="body">
   <div class="main">
     <div class="top"><span>Admit one · TicketWatch</span><span class="meta" id="meta"></span></div>
     <h1 id="title"></h1>
@@ -50,8 +61,8 @@
       <span class="hint">Rings until you dismiss it</span>
     </div>
   </div>
-  <div class="stub" aria-hidden="true"><span class="stamp" id="kind">Alert</span><span class="small">Book now</span></div>
-</div>
+  <div class="stub" aria-hidden="true"><span class="stamp" id="kind">Alert</span><span class="small">Book now</span><span class="vert">Admit one</span></div>
+</div></div>
 <script>
 'use strict';
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
