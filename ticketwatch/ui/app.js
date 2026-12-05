@@ -197,8 +197,25 @@ function posterEl(movie, cls = 'poster') {
 }
 // A watch is printed as a paper cinema ticket: details on the left, a tear-off stub with the status on the right.
 const serial = id => String(parseInt(String(id || '0').slice(0, 6), 16) % 1e6 || 0).padStart(6, '0');
+// A printed barcode for the stub: bar widths come from the ticket number, so each ticket's is its own and stable.
+function barcode(no, width = 92, height = 26) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = document.createElementNS(NS, 'svg');
+  el.setAttribute('class', 'barcode'); el.setAttribute('width', width); el.setAttribute('height', height);
+  el.setAttribute('viewBox', `0 0 ${width} ${height}`); el.setAttribute('aria-hidden', 'true');
+  let seed = [...String(no)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
+  for (let x = 2; x < width - 3;) {
+    const w = 1 + Math.floor(rnd() * 3);
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', x); r.setAttribute('y', 0); r.setAttribute('width', w); r.setAttribute('height', height); r.setAttribute('fill', 'currentColor');
+    el.append(r);
+    x += w + 1 + Math.floor(rnd() * 2.4);
+  }
+  return el;
+}
 function ticketStub(sm, no) {
-  const edge = [h('span', { class: 'vert', 'aria-hidden': 'true' }, 'Admit one'), h('span', { class: 'no' }, `No. ${no}`)];
+  const edge = [barcode(no), h('span', { class: 'no' }, no), h('span', { class: 'vert', 'aria-hidden': 'true' }, 'Admit one')];
   if (sm.tone === 'open') return h('div', { class: 't-stub' }, h('span', { class: 'stamp' }, 'Open'), h('span', { class: 'big' }, sm.count ?? ''), h('span', { class: 'word' }, sm.count === 1 ? 'Theatre' : 'Theatres'), edge);
   const word = (sm.label || '').split(' · ')[0];
   // [line above, big word, line below]
@@ -207,12 +224,22 @@ function ticketStub(sm, no) {
   return h('div', { class: 't-stub ' + (sm.tone === 'warn' ? 'warn' : 'muted') },
     h('span', { class: 'word' }, top), h('span', { class: 'big' }, big), bottom ? h('span', { class: 'word' }, bottom) : null, edge);
 }
-function watchCard(w) {
+// "17, 18 DEC" or "28 DEC – 3 JAN (5)": short enough for a ticket field.
+function ticketDates(dates) {
+  const ds = [...dates].sort().map(fromYmd);
+  if (!ds.length) return '—';
+  const sameMonth = ds.every(d => d.getMonth() === ds[0].getMonth());
+  if (ds.length <= 3 && sameMonth) return `${ds.map(d => d.getDate()).join(', ')} ${MONTHS[ds[0].getMonth()]}`;
+  const f = d => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return `${f(ds[0])} – ${f(ds[ds.length - 1])} (${ds.length})`;
+}
+function watchCard(w, i = 0) {
   const sm = w.summary || {};
-  const theatres = w.theatre_mode === 'selected' ? `${w.theatres.length} selected theatre${w.theatres.length === 1 ? '' : 's'}` : 'Any theatre';
   const filters = [...(w.formats || []), ...(w.languages || []), ...(w.times || [])];
   const paused = w.active === false, no = serial(w.id);
-  const tilt = ((parseInt(no, 10) % 7) - 3) * 0.12; // real tickets never sit perfectly straight
+  // tossed on the table: alternate left and right, 3.5-5.1 degrees
+  const tilt = (i % 2 ? 1 : -1) * (3.5 + (parseInt(no, 10) % 5) * 0.4);
+  const field = (label, value) => h('div', { class: 't-field' }, h('span', {}, label), h('b', { title: value }, value));
   return h('article', { class: 'watch' },
     h('div', { class: 'ticket paper' + (paused ? ' paused' : ''), style: { '--tilt': `${tilt}deg` } },
       h('div', { class: 't-main' },
@@ -220,8 +247,11 @@ function watchCard(w) {
         h('div', { class: 't-body' },
           h('div', { class: 't-top' }, h('span', {}, 'Admit one'), h('span', { class: 'serial' }, `No. ${no}`)),
           h('button', { class: 't-title', onclick: () => openDetail(w.id) }, w.movie.title),
-          h('span', { class: 't-line mono' }, `${w.city.name} · ${datesSummary(w.dates)}`),
-          h('span', { class: 't-line' }, theatres + (filters.length ? ' · ' + filters.join(', ') : '')),
+          h('div', { class: 't-fields' },
+            field('City', w.city.name),
+            field(w.dates.length === 1 ? 'Date' : 'Dates', ticketDates(w.dates)),
+            field('Theatre', w.theatre_mode === 'selected' ? `${w.theatres.length} selected` : 'Any'),
+            field('Shows', filters.length ? filters.join(', ') : 'All')),
           sm.problem ? h('span', { class: 't-warn' }, sm.problem) : null,
           h('div', { class: 't-foot' },
             (w.sites || []).map(s => h('span', { class: 'site' }, s === 'bms' ? 'BookMyShow' : 'District')),

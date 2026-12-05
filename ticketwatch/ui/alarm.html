@@ -10,26 +10,30 @@
   html, body { margin: 0; height: 100%; overflow: hidden; }
   body { font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; background: #C8102E; color: #241C17; display: flex; align-items: center; justify-content: center; padding: 5vh 5vw; transition: background .12s; }
   body.flash { background: #221D1A; }
-  .shadow { width: min(1500px, 100%); filter: drop-shadow(0 30px 50px rgba(0, 0, 0, .45)); }
-  /* the same printed ticket as the app: cut corners, notches and punched holes on the tear line, red frame */
+  .shadow { width: min(1440px, 92%); filter: drop-shadow(0 30px 50px rgba(0, 0, 0, .45)); }
+  /* the same printed ticket as the app, tossed at a slant: cut corners, notches and holes on the tear line,
+     a torn right edge, a fold crease and a red frame */
   .ticket {
-    --stub: clamp(170px, 18vw, 260px); --c: clamp(16px, 1.6vw, 24px); --n: clamp(18px, 2vw, 28px); --x: calc(100% - var(--stub));
-    --cut:
+    --stub: clamp(190px, 19vw, 280px); --c: clamp(16px, 1.6vw, 24px); --n: clamp(18px, 2vw, 28px); --x: calc(100% - var(--stub)); --fold: 46%;
+    --torn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='96'%3E%3Cpath d='M0 0H9L13 6 8 13 14 21 9 28 12 37 6 45 11 54 15 61 8 70 13 78 9 87 11 96H0Z'/%3E%3C/svg%3E");
+    --shape:
       radial-gradient(circle at 0 0, #0000 var(--c), #000 calc(var(--c) + .5px)),
-      radial-gradient(circle at 100% 0, #0000 var(--c), #000 calc(var(--c) + .5px)),
       radial-gradient(circle at 0 100%, #0000 var(--c), #000 calc(var(--c) + .5px)),
-      radial-gradient(circle at 100% 100%, #0000 var(--c), #000 calc(var(--c) + .5px)),
       radial-gradient(circle at var(--x) 0, #0000 var(--n), #000 calc(var(--n) + .5px)),
-      radial-gradient(circle at var(--x) 100%, #0000 var(--n), #000 calc(var(--n) + .5px));
-    min-height: min(640px, 88vh); display: grid; grid-template-columns: 1fr var(--stub); transform: rotate(-.4deg);
+      radial-gradient(circle at var(--x) 100%, #0000 var(--n), #000 calc(var(--n) + .5px)),
+      var(--torn) right top / 16px 96px repeat-y,
+      linear-gradient(#000, #000) left top / calc(100% - 15px) 100% no-repeat;
+    min-height: min(620px, 80vh); display: grid; grid-template-columns: 1fr var(--stub); transform: rotate(-2.5deg);
     background:
       radial-gradient(circle, #1F1A17 3px, transparent 3.6px) calc(var(--x) - 5px) 30px / 10px 14px repeat-y,
-      radial-gradient(130% 140% at 50% 50%, transparent 55%, rgba(120, 84, 40, .16) 100%),
+      linear-gradient(90deg, transparent calc(var(--fold) - 14px), rgba(90, 62, 30, .08) calc(var(--fold) - 1px), rgba(255, 252, 240, .6) var(--fold), rgba(90, 62, 30, .06) calc(var(--fold) + 3px), transparent calc(var(--fold) + 16px)),
+      radial-gradient(130% 140% at 50% 50%, transparent 55%, rgba(120, 84, 40, .18) 100%),
       linear-gradient(180deg, #F4E9D2, #E9DABD);
-    -webkit-mask: var(--cut); -webkit-mask-composite: source-in; mask: var(--cut); mask-composite: intersect;
+    -webkit-mask: var(--shape); -webkit-mask-composite: source-in, source-in, source-in, source-in, source-over;
+    mask: var(--shape); mask-composite: intersect, intersect, intersect, intersect, add;
   }
   .main::before { content: ''; position: absolute; inset: clamp(14px, 1.4vw, 20px); border: 5px double rgba(176, 13, 39, .55); border-radius: 4px; pointer-events: none; }
-  .vert { position: absolute; right: clamp(14px, 1.4vw, 22px); top: 50%; transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl; font: 600 clamp(12px, 1vw, 15px)/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .4em; text-transform: uppercase; color: #B00D27; }
+  .vert { position: absolute; right: clamp(22px, 2vw, 30px); top: 50%; transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl; font: 600 clamp(12px, 1vw, 15px)/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .4em; text-transform: uppercase; color: #B00D27; }
   .main { position: relative; padding: clamp(34px, 5vh, 60px) clamp(40px, 4.4vw, 72px); display: flex; flex-direction: column; gap: clamp(14px, 2.4vh, 26px); min-width: 0; }
   .top { display: flex; justify-content: space-between; gap: 20px; font: 600 clamp(13px, 1.1vw, 17px)/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .16em; text-transform: uppercase; color: #B00D27; padding-bottom: 14px; border-bottom: 2px solid rgba(29, 24, 21, .18); }
   .top .meta { color: #7A6D60; letter-spacing: .08em; }
@@ -41,11 +45,13 @@
   .open:hover { background: #DA1A39; }
   .dismiss { background: transparent; color: #1D1815; border: 2px solid #1D1815; padding: 16px 30px; font-size: 20px; font-weight: 600; }
   .hint { margin-left: auto; font: 500 14px/1.4 'IBM Plex Mono', Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; color: #7A6D60; }
-  .stub { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 44px 0 20px; text-align: center; }
+  .stub { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 56px 0 20px; text-align: center; }
   .stamp { font: 600 clamp(26px, 2.6vw, 42px)/1.05 Oswald, 'Arial Narrow', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #B00D27; border: 4px solid currentColor; border-radius: 4px; padding: 6px 14px; transform: rotate(-6deg); mix-blend-mode: multiply; opacity: .9; }
   .stub .small { font: 600 13px/1.4 'IBM Plex Mono', Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; color: #7A6D60; }
+  .barcode { color: #2B221C; opacity: .85; mix-blend-mode: multiply; }
+  .no { font: 600 12px/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .2em; color: #7A6D60; margin-top: -8px; }
   button:focus-visible { outline: 4px solid #1D1815; outline-offset: 4px; }
-  @media (max-width: 900px) { .ticket { grid-template-columns: 1fr; -webkit-mask: none; mask: none; } .stub { display: none; } }
+  @media (max-width: 900px) { .ticket { grid-template-columns: 1fr; transform: none; -webkit-mask: none; mask: none; } .stub { display: none; } }
   @media (prefers-reduced-motion: reduce) { body { transition: none; } }
 </style>
 </head>
@@ -61,11 +67,25 @@
       <span class="hint">Rings until you dismiss it</span>
     </div>
   </div>
-  <div class="stub" aria-hidden="true"><span class="stamp" id="kind">Alert</span><span class="small">Book now</span><span class="vert">Admit one</span></div>
+  <div class="stub" aria-hidden="true"><span class="stamp" id="kind">Alert</span><span class="small">Book now</span><span id="code"></span><span class="no" id="no"></span><span class="vert">Admit one</span></div>
 </div></div>
 <script>
 'use strict';
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// printed barcode, bar widths seeded from the ticket number (same idea as the app's stubs)
+function barcode(no, width = 150, height = 40) {
+  const NS = 'http://www.w3.org/2000/svg', el = document.createElementNS(NS, 'svg');
+  el.setAttribute('class', 'barcode'); el.setAttribute('width', width); el.setAttribute('height', height);
+  el.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  let seed = [...no].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
+  for (let x = 2; x < width - 3;) {
+    const w = 1 + Math.floor(rnd() * 3), r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', x); r.setAttribute('y', 0); r.setAttribute('width', w); r.setAttribute('height', height); r.setAttribute('fill', 'currentColor');
+    el.append(r); x += w + 1 + Math.floor(rnd() * 2.4);
+  }
+  return el;
+}
 async function start() {
   const a = await window.pywebview.api.get();
   document.getElementById('kind').textContent = a.label || 'Alert';
@@ -77,6 +97,9 @@ async function start() {
   open.onclick = () => window.pywebview.api.open_site();
   document.getElementById('dismiss').onclick = () => window.pywebview.api.dismiss();
   document.addEventListener('keydown', e => { if (e.key === 'Escape') window.pywebview.api.dismiss(); });
+  const no = String(Math.abs([...(a.title || '') + (a.url || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 1e6).padStart(6, '0');
+  document.getElementById('no').textContent = 'No. ' + no;
+  document.getElementById('code').replaceWith(barcode(no));
   open.focus();
   if (!reduce) setInterval(() => document.body.classList.toggle('flash'), 450);
 }
