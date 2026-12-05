@@ -178,9 +178,9 @@ function viewHome() {
   const active = ws.filter(w => w.active !== false).length;
   return h('div', { class: 'view' },
     h('div', { class: 'head' },
-      h('div', {}, h('h1', {}, 'Your watches'),
-        h('span', { class: 'muted' }, ws.length ? `${active} active · ${S.boot.settings.city.name}` : 'Nothing watched yet')),
-      h('button', { class: 'btn primary', onclick: () => startDraft() }, '+ New watch')),
+      h('div', {}, h('span', { class: 'kicker' }, ws.length ? `${active} active · ${S.boot.settings.city.name}` : 'Nothing watched yet'),
+        h('h1', {}, 'Your watches')),
+      h('button', { class: 'btn primary', onclick: () => startDraft() }, 'New watch')),
     S.live.browser_error ? h('div', { class: 'banner', role: 'alert' }, S.live.browser_error) : null,
     ws.length ? h('div', { class: 'grid g-watch' }, ws.map(watchCard)) :
       h('div', { class: 'empty' },
@@ -195,25 +195,39 @@ function posterEl(movie, cls = 'poster') {
   else el.append(initials(movie.title));
   return el;
 }
+// A watch is printed as a paper cinema ticket: details on the left, a tear-off stub with the status on the right.
+const serial = id => String(parseInt(String(id || '0').slice(0, 6), 16) % 1e6 || 0).padStart(6, '0');
+function ticketStub(sm) {
+  if (sm.tone === 'open') return h('div', { class: 't-stub' }, h('span', { class: 'stamp' }, 'Open'), h('span', { class: 'big' }, sm.count ?? ''), h('span', { class: 'word' }, sm.count === 1 ? 'Theatre' : 'Theatres'));
+  const word = (sm.label || '').split(' · ')[0];
+  // [line above, big word, line below]
+  const [top, big, bottom] = { 'Not open yet': ['Booking', 'Not open', 'yet'], 'Waiting for first check': ['First check', 'Soon', ''],
+    Paused: ['Watch', 'Paused', ''], Finished: ['Dates', 'Over', ''], 'Blocked, retrying': ['Site', 'Blocked', 'retrying'], 'Check failed': ['Check', 'Failed', ''] }[word] || ['Status', word, ''];
+  return h('div', { class: 't-stub ' + (sm.tone === 'warn' ? 'warn' : 'muted') },
+    h('span', { class: 'word' }, top), h('span', { class: 'big' }, big), bottom ? h('span', { class: 'word' }, bottom) : null);
+}
 function watchCard(w) {
   const sm = w.summary || {};
   const theatres = w.theatre_mode === 'selected' ? `${w.theatres.length} selected theatre${w.theatres.length === 1 ? '' : 's'}` : 'Any theatre';
   const filters = [...(w.formats || []), ...(w.languages || []), ...(w.times || [])];
+  const paused = w.active === false;
   return h('article', { class: 'watch' },
-    posterEl(w.movie),
-    h('div', { class: 'watch-body' },
-      h('div', { class: 'spread' },
-        h('button', { class: 'watch-title', onclick: () => openDetail(w.id) }, w.movie.title),
-        h('span', { class: 'pill ' + (sm.tone || '') }, sm.label || '')),
-      h('span', { class: 'muted' }, `${w.city.name} · ${datesSummary(w.dates)}`),
-      h('span', { class: 'muted' }, theatres + (filters.length ? ' · ' + filters.join(', ') : '')),
-      sm.problem ? h('span', { class: 'small', style: { color: 'var(--warn)' } }, sm.problem) : null,
-      h('div', { class: 'watch-foot' },
-        (w.sites || []).map(s => h('span', { class: 'tag plain' }, s === 'bms' ? 'BookMyShow' : 'District')),
-        h('span', { class: 'grow muted small', title: sm.last_checked ? `Checked ${ago(sm.last_checked)}` : '' }, sm.last_checked ? `Checked ${ago(sm.last_checked)}` : ''),
-        h('span', { class: 'acts' }, h('button', { class: 'icon-btn', 'aria-label': `Edit ${w.movie.title}`, title: 'Edit', onclick: () => startDraft(w) }, svg(ICON.edit, 18)),
-        h('button', { class: 'icon-btn', 'aria-label': w.active === false ? `Resume ${w.movie.title}` : `Pause ${w.movie.title}`, title: w.active === false ? 'Resume' : 'Pause', onclick: () => setActive(w, w.active === false) }, svg(w.active === false ? ICON.play : ICON.pause, 18)),
-        h('button', { class: 'icon-btn', 'aria-label': `Delete ${w.movie.title}`, title: 'Delete', onclick: () => deleteWatch(w) }, svg(ICON.trash, 18))))));
+    h('div', { class: 'ticket' + (paused ? ' paused' : '') },
+      h('div', { class: 't-main' },
+        posterEl(w.movie),
+        h('div', { class: 't-body' },
+          h('div', { class: 't-top' }, h('span', {}, 'Admit one'), h('span', { class: 'serial' }, `No. ${serial(w.id)}`)),
+          h('button', { class: 't-title', onclick: () => openDetail(w.id) }, w.movie.title),
+          h('span', { class: 't-line mono' }, `${w.city.name} · ${datesSummary(w.dates)}`),
+          h('span', { class: 't-line' }, theatres + (filters.length ? ' · ' + filters.join(', ') : '')),
+          sm.problem ? h('span', { class: 't-warn' }, sm.problem) : null,
+          h('div', { class: 't-foot' },
+            (w.sites || []).map(s => h('span', { class: 'site' }, s === 'bms' ? 'BookMyShow' : 'District')),
+            h('span', { class: 'grow', title: sm.last_checked ? `Checked ${ago(sm.last_checked)}` : '' }, sm.last_checked ? `Checked ${ago(sm.last_checked)}` : ''),
+            h('button', { class: 'icon-btn', 'aria-label': `Edit ${w.movie.title}`, title: 'Edit', onclick: () => startDraft(w) }, svg(ICON.edit, 17)),
+            h('button', { class: 'icon-btn', 'aria-label': paused ? `Resume ${w.movie.title}` : `Pause ${w.movie.title}`, title: paused ? 'Resume' : 'Pause', onclick: () => setActive(w, paused) }, svg(paused ? ICON.play : ICON.pause, 17)),
+            h('button', { class: 'icon-btn', 'aria-label': `Delete ${w.movie.title}`, title: 'Delete', onclick: () => deleteWatch(w) }, svg(ICON.trash, 17))))),
+      ticketStub(sm)));
 }
 async function setActive(w, active) {
   if (await call('set_watch_active', w.id, active)) { toast(active ? 'Watching again' : 'Paused this watch'); TW.onPush(); }
@@ -231,11 +245,11 @@ function recShowsSection() {
   if (!shows.length) return h('div', { id: 'rec-shows' });
   return h('section', { id: 'rec-shows', class: 'stack' },
     h('div', { class: 'sec-head' }, h('h2', {}, 'Recommended shows'), h('span', { class: 'muted small' }, 'Premium screens, your favourite theatres, evening shows and seats left')),
-    h('div', { class: 'grid g-shows' }, shows.map(s => h('button', { class: 'show-card', onclick: () => call('open_url', s.url) },
-      h('div', { class: 'spread' }, h('span', { class: 'time' }, time12(s.start.slice(11, 16))), s.format ? h('span', { class: 'tag' }, s.format) : null),
-      h('span', { style: { fontWeight: 500 } }, s.theatre),
-      h('span', { class: 'muted small' }, `${s.movie} · ${dateLabel(s.date, true)} · ${s.site}`),
-      h('span', { class: 'small', style: { color: 'var(--accent)' } }, s.why + (s.price ? ` · from ₹${Math.round(s.price)}` : ''))))));
+    h('div', { class: 'grid g-shows' }, shows.map(s => h('button', { class: 'show-card', title: `Open ${s.site}`, onclick: () => call('open_url', s.url) },
+      h('span', { class: 'time' }, time12(s.start.slice(11, 16)).slice(0, -3), h('small', {}, time12(s.start.slice(11, 16)).slice(-2))),
+      h('span', { class: 'th-name' }, s.theatre),
+      h('span', { class: 'meta' }, [s.movie, dateLabel(s.date, true), s.format, s.site].filter(Boolean).join(' · ')),
+      h('span', { class: 'why' }, s.why + (s.price ? ` · from ₹${Math.round(s.price)}` : ''))))));
 }
 async function loadRecMovies(force) {
   if (S.busy.movies && !force) return;
@@ -252,13 +266,13 @@ function recMoviesSection() {
   else if (!S.recMovies.length) body = h('span', { class: 'muted' }, 'No suggestions right now.');
   else body = h('div', { class: 'grid g-movies' }, S.recMovies.map(movieCard));
   return h('section', { id: 'rec-movies', class: 'stack' },
-    h('div', { class: 'sec-head' }, h('h2', {}, 'Recommended movies to watch for'),
+    h('div', { class: 'sec-head' }, h('h2', {}, 'Movies to watch for'),
       h('span', { class: 'muted small' }, `Upcoming and now showing in ${S.boot.settings.city.name} on BookMyShow`)),
     body);
 }
 function movieCard(m) {
   const art = h('div', { class: 'art' + (m.poster ? ' has-img' : ''), style: { backgroundColor: posterBg(m.title) } },
-    h('span', { class: 'flag' }, m.status === 'upcoming' ? 'Upcoming' : 'Now showing'), h('span', { class: 't' }, m.title));
+    h('span', { class: 'flag' + (m.status === 'upcoming' ? '' : ' now') }, m.status === 'upcoming' ? 'Upcoming' : 'Now showing'), h('span', { class: 't' }, m.title));
   if (m.poster) art.style.backgroundImage = `url("${m.poster.replace(/"/g, '%22')}")`;
   return h('div', { class: 'movie' }, art,
     h('span', { class: 'name' }, m.title),
@@ -345,7 +359,7 @@ function applyPreset(id) {
 function viewEdit() {
   const d = S.draft, B = S.boot;
   const movieStep = h('section', { class: 'card step' },
-    h('h2', {}, h('span', { class: 'n' }, '1'), 'Movie, city and dates'),
+    h('h2', {}, h('span', { class: 'n' }, '01'), 'Movie, city and dates'),
     d.movie ? h('div', { class: 'picked' },
       h('div', { class: 'thumb', style: d.movie.poster ? { backgroundImage: `url("${d.movie.poster.replace(/"/g, '%22')}")` } : { backgroundColor: posterBg(d.movie.title) } }),
       h('div', { class: 'stack', style: { gap: '2px', flex: 1 } }, h('b', { style: { fontSize: '16px' } }, d.movie.title),
@@ -366,13 +380,13 @@ function viewEdit() {
         pickedDates())));
 
   const presets = h('section', { class: 'step' },
-    h('div', { class: 'spread' }, h('h2', {}, h('span', { class: 'n' }, '2'), 'Recommended presets'),
+    h('div', { class: 'spread' }, h('h2', {}, h('span', { class: 'n' }, '02'), 'Recommended presets'),
       h('span', { class: 'muted small' }, 'One click sets dates, theatres and filters. You can still change them.')),
     h('div', { class: 'grid g-presets' }, PRESETS.map(p => h('button', { class: 'preset', 'aria-pressed': d.preset === p.id ? 'true' : 'false', onclick: () => applyPreset(p.id) },
       h('b', {}, p.name), h('span', { class: 'd' }, p.d)))));
 
   const filters = h('section', { class: 'card step' },
-    h('h2', {}, h('span', { class: 'n' }, '4'), 'Filters'),
+    h('h2', {}, h('span', { class: 'n' }, '04'), 'Filters'),
     chips('Format', B.formats, d.formats, v => { toggleIn(d.formats, v); d.preset = ''; }),
     chips('Language', B.languages, d.languages, v => toggleIn(d.languages, v)),
     chips('Show time', B.times, d.times, v => { toggleIn(d.times, v); d.preset = ''; }),
@@ -384,14 +398,14 @@ function viewEdit() {
     return h('li', {}, h('b', {}, label), ': ', on.length ? on.join(', ') : 'off');
   });
   const alertsStep = h('section', { class: 'card step' },
-    h('div', { class: 'spread' }, h('h2', {}, h('span', { class: 'n' }, '5'), 'How you’ll be told'),
+    h('div', { class: 'spread' }, h('h2', {}, h('span', { class: 'n' }, '05'), 'How you’ll be told'),
       h('button', { class: 'btn ghost small', onclick: () => go('settings') }, 'Change in Notifications')),
     h('ul', { class: 'muted', style: { margin: 0, paddingLeft: '18px', lineHeight: 1.9 } }, kinds));
 
   const selCount = d.theatres.length;
   const summary = `${d.movie ? d.movie.title : 'No movie yet'} · ${d.city.name} · ${datesSummary(d.dates)} · ${d.theatre_mode === 'any' ? 'any theatre' : selCount + ' theatres'} · ${d.sites.map(s => s === 'bms' ? 'BookMyShow' : 'District').join(' + ') || 'no site'}`;
   return h('div', { class: 'view' },
-    h('div', { class: 'head' }, h('div', {}, h('h1', {}, d.id ? 'Edit watch' : 'New watch'),
+    h('div', { class: 'head' }, h('div', {}, h('span', { class: 'kicker' }, d.id ? 'Change what this watch looks for' : 'Five steps, about a minute'), h('h1', {}, d.id ? 'Edit watch' : 'New watch'),
       h('span', { class: 'muted' }, 'Pick a movie, where and when. TicketWatch alerts you the moment something opens.'))),
     movieStep, presets, theatreStep(), filters, alertsStep,
     h('div', { class: 'savebar' }, h('span', { class: 'muted' }, summary),
@@ -448,7 +462,7 @@ function theatreStep() {
   const d = S.draft;
   return h('section', { id: 'theatre-step', class: 'card step' },
     h('div', { class: 'spread', style: { alignItems: 'center' } },
-      h('h2', {}, h('span', { class: 'n' }, '3'), 'Theatres'),
+      h('h2', {}, h('span', { class: 'n' }, '03'), 'Theatres'),
       h('div', { class: 'seg', role: 'group', 'aria-label': 'Which theatres' },
         h('button', { 'aria-pressed': d.theatre_mode === 'any' ? 'true' : 'false', onclick: () => { d.theatre_mode = 'any'; d.preset = ''; render(); } }, 'Any theatre'),
         h('button', { 'aria-pressed': d.theatre_mode === 'selected' ? 'true' : 'false', onclick: () => { d.theatre_mode = 'selected'; d.preset = ''; render(); } }, `Only selected (${d.theatres.length})`))),
@@ -530,6 +544,7 @@ function viewDetail() {
     h('div', { class: 'row', style: { alignItems: 'flex-start', gap: '20px' } },
       posterEl(w.movie, 'poster lg'),
       h('div', { class: 'stack', style: { flex: 1, gap: '8px' } },
+        h('span', { class: 'kicker' }, `Admit one · No. ${serial(w.id)}`),
         h('div', { class: 'row' }, h('h1', {}, w.movie.title), h('span', { class: 'pill ' + sm.tone }, sm.label)),
         h('span', { class: 'muted' }, `${w.city.name} · ${datesSummary(w.dates)} · ${w.theatre_mode === 'any' ? 'any theatre' : w.theatres.length + ' selected theatres'}`),
         [...w.formats, ...w.languages, ...w.times].length ? h('span', { class: 'muted' }, 'Filters: ' + [...w.formats, ...w.languages, ...w.times].join(', ')) : null,
@@ -541,10 +556,10 @@ function viewDetail() {
     h('div', { class: 'tabs', role: 'tablist' }, S.detail.dates.map(x => {
       const open = x.sites.some(s => s.status === 'open');
       return h('button', { role: 'tab', 'aria-selected': x.date === day.date ? 'true' : 'false', onclick: () => { S.detailDate = x.date; render(); } },
-        dateLabel(x.date, true), open ? h('span', { class: 'dot idle', style: { display: 'inline-block', marginLeft: '8px' } }) : null);
+        dateLabel(x.date, true), open ? h('span', { class: 'dot idle', style: { display: 'inline-block', marginLeft: '8px' }, title: 'Booking open' }) : null);
     })),
     h('div', { class: 'legend' }, ['available', 'filling', 'almost_full', 'sold_out'].map(a =>
-      h('span', {}, h('i', { style: { background: { available: '#7FE0A8', filling: '#F5B83D', almost_full: '#FF7A59', sold_out: '#5B6070' }[a] } }), AVAIL[a]))),
+      h('span', {}, h('i', { style: { background: { available: 'var(--ok)', filling: 'var(--fill)', almost_full: 'var(--full)', sold_out: 'var(--gone)' }[a] } }), AVAIL[a]))),
     day.sites.map(siteBlock));
 }
 function siteBlock(s) {
@@ -572,7 +587,7 @@ function viewAlerts() {
   const kinds = S.boot.kinds;
   const list = S.alerts.filter(a => S.alertFilter === 'all' || a.kind === S.alertFilter);
   return h('div', { class: 'view' },
-    h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Alerts'), h('span', { class: 'muted' }, 'Everything TicketWatch has told you, newest first.')),
+    h('div', { class: 'head' }, h('div', {}, h('span', { class: 'kicker' }, 'Newest first'), h('h1', {}, 'Alerts'), h('span', { class: 'muted' }, 'Everything TicketWatch has told you.')),
       S.alerts.length ? h('button', { class: 'btn small', onclick: async () => { if (await confirmBox('Clear all alerts?', 'This empties the list. Your watches keep running.', 'Clear')) { await call('clear_alerts'); loadAlerts(); } } }, 'Clear all') : null),
     h('div', { class: 'chips' }, [['all', 'All'], ...Object.entries(kinds)].map(([k, l]) =>
       h('button', { class: 'chip', 'aria-pressed': S.alertFilter === k ? 'true' : 'false', onclick: () => { S.alertFilter = k; render(); } }, l))),
@@ -645,9 +660,9 @@ function viewSettings() {
       h('span', { class: 'hint' }, 'Checking more often than every 5 minutes makes the sites more likely to block you.')),
   );
   return h('div', { class: 'view' },
-    h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Notifications'), h('span', { class: 'muted' }, 'Choose how each kind of alert reaches you. Changes save automatically.'))),
+    h('div', { class: 'head' }, h('div', {}, h('span', { class: 'kicker' }, 'Changes save automatically'), h('h1', {}, 'Notifications'), h('span', { class: 'muted' }, 'Choose how each kind of alert reaches you.'))),
     matrix, cards,
-    h('span', { class: 'muted small' }, `TicketWatch ${B.version}`));
+    h('span', { class: 'version' }, `TicketWatch ${B.version}`));
 }
 
 // ------------------------------------------------------------------ start

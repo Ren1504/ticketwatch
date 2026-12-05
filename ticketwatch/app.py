@@ -244,7 +244,7 @@ class App:
             log.warning("registry setup failed: %s", e)
         self.window = self.webview.create_window(
             APP_NAME, url=str(UI_DIR / "index.html"), js_api=self.api, width=1320, height=880,
-            min_size=(960, 660), background_color="#0E0F13", hidden=self.minimized)
+            min_size=(960, 660), background_color="#100E0D", hidden=self.minimized)
         self.window.events.closing += self.on_closing
         self.tray = Tray(on_open=self.show_window, on_check=self.watcher.check_now, on_toggle_pause=self.toggle_pause,
                          is_paused=lambda: bool(self.store.settings.get("paused")), on_quit=self.quit)

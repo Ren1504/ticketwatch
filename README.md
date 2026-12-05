@@ -117,7 +117,7 @@ The last section shows how each kind of alert will reach you (you can change thi
 
 ## Follow a watch
 
-**Home** shows all your watches. Each card shows whether booking is open yet and in how many theatres. Use the buttons on a card to **edit** ✎, **pause** ⏸ or **delete** 🗑 it.
+**Home** shows each of your watches as a ticket. The tear-off stub on the right shows whether booking is open yet and in how many theatres. Use the buttons at the bottom of a ticket to **edit** ✎, **pause** ⏸ or **delete** 🗑 it.
 
 Below your watches, **Recommended shows** picks out premium screens, your favourite theatres, evening shows and shows that still have seats.
 
@@ -125,7 +125,7 @@ Click a watch to see every theatre and showtime it has found, for each date and 
 
 ![Show details](docs/screenshots/show-detail.png)
 
-- Showtime colours: **green** means seats are available, **amber** means filling fast, **red** means almost full, and a **crossed-out** time is sold out.
+- Each showtime is a small ticket. The coloured edge on its left shows how full it is: **green** means seats are available, **amber** means filling fast, **red** means almost full, and a **grey, crossed-out** time is sold out.
 - **Open BookMyShow** / **Open District** takes you straight to the booking page.
 - **Check now** checks this watch immediately instead of waiting for the next check.
 

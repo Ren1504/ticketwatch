@@ -3,39 +3,54 @@
 <head>
 <meta charset="utf-8">
 <title>TicketWatch alert</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
 <style>
+  /* A giant paper ticket on a background that flashes cinema red and black. */
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
-  body { font-family: Inter, 'Segoe UI', sans-serif; background: #C8102E; color: #fff; transition: background .15s, color .15s; }
-  body.flash { background: #FFD60A; color: #0E0F13; }
-  .wrap { height: 100%; padding: 6vh 6vw; display: flex; flex-direction: column; gap: 3.2vh; }
-  .top { display: flex; align-items: center; gap: 14px; }
-  .kind { border-radius: 999px; padding: 6px 18px; font-size: 18px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: currentColor; }
-  .kind span { color: #C8102E; }
-  body.flash .kind span { color: #FFD60A; }
-  .meta { font-size: 18px; font-weight: 500; opacity: .9; }
-  h1 { margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: clamp(40px, 6.4vw, 92px); line-height: 1.02; letter-spacing: -0.02em; }
-  p { margin: 0; font-size: clamp(20px, 2.4vw, 34px); line-height: 1.4; white-space: pre-line; max-width: 1400px; }
-  .actions { margin-top: auto; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
-  button { font: inherit; cursor: pointer; border-radius: 14px; min-height: 72px; }
-  .open { background: #0E0F13; color: #F2F2F4; border: 0; padding: 22px 44px; font-size: 26px; font-weight: 700; }
-  .dismiss { background: transparent; color: inherit; border: 2px solid currentColor; padding: 20px 36px; font-size: 22px; font-weight: 600; }
-  .hint { margin-left: auto; font-size: 16px; opacity: .9; }
-  button:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
-  @media (prefers-reduced-motion: reduce) { body, body.flash { transition: none; } }
+  body { font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; background: #C8102E; color: #1D1815; display: flex; align-items: center; justify-content: center; padding: 5vh 5vw; transition: background .12s; }
+  body.flash { background: #0B0A09; }
+  .ticket {
+    --stub: clamp(170px, 18vw, 260px); --notch: clamp(18px, 2vw, 28px);
+    width: min(1500px, 100%); min-height: min(640px, 88vh); display: grid; grid-template-columns: 1fr var(--stub);
+    border-radius: 10px; filter: drop-shadow(0 30px 50px rgba(0, 0, 0, .5));
+    background: linear-gradient(180deg, #F3EBDD, #E8DDC9);
+    -webkit-mask:
+      radial-gradient(circle at calc(100% - var(--stub)) 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) top / 100% 51% no-repeat,
+      radial-gradient(circle at calc(100% - var(--stub)) 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) bottom / 100% 51% no-repeat;
+  }
+  .main { padding: clamp(24px, 4vh, 48px) clamp(28px, 3.6vw, 60px); display: flex; flex-direction: column; gap: clamp(14px, 2.4vh, 26px); min-width: 0; }
+  .top { display: flex; justify-content: space-between; gap: 20px; font: 600 clamp(13px, 1.1vw, 17px)/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .16em; text-transform: uppercase; color: #B00D27; padding-bottom: 14px; border-bottom: 2px solid rgba(29, 24, 21, .18); }
+  .top .meta { color: #7A6D60; letter-spacing: .08em; }
+  h1 { margin: 0; font-family: Oswald, 'Bahnschrift SemiCondensed', 'Arial Narrow', sans-serif; font-weight: 600; text-transform: uppercase; font-size: clamp(44px, 6.6vw, 110px); line-height: .98; letter-spacing: .005em; }
+  p { margin: 0; font-size: clamp(19px, 2.1vw, 32px); line-height: 1.4; white-space: pre-line; color: #4A4038; max-width: 1200px; }
+  .actions { margin-top: auto; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; min-height: 70px; }
+  .open { background: #C8102E; color: #fff; border: 0; padding: 18px 40px; font: 500 clamp(20px, 1.8vw, 28px)/1 Oswald, 'Arial Narrow', sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+  .open:hover { background: #DA1A39; }
+  .dismiss { background: transparent; color: #1D1815; border: 2px solid #1D1815; padding: 16px 30px; font-size: 20px; font-weight: 600; }
+  .hint { margin-left: auto; font: 500 14px/1.4 'IBM Plex Mono', Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; color: #7A6D60; }
+  .stub { border-left: 3px dashed rgba(29, 24, 21, .32); margin: clamp(24px, 4vh, 44px) 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 16px; text-align: center; }
+  .stamp { font: 600 clamp(26px, 2.6vw, 42px)/1.05 Oswald, 'Arial Narrow', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #B00D27; border: 4px solid currentColor; border-radius: 4px; padding: 6px 14px; transform: rotate(-6deg); }
+  .stub .small { font: 600 13px/1.4 'IBM Plex Mono', Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; color: #7A6D60; }
+  button:focus-visible { outline: 4px solid #1D1815; outline-offset: 4px; }
+  @media (max-width: 900px) { .ticket { grid-template-columns: 1fr; -webkit-mask: none; } .stub { display: none; } }
+  @media (prefers-reduced-motion: reduce) { body { transition: none; } }
 </style>
 </head>
 <body>
-<div class="wrap" role="alertdialog" aria-labelledby="title" aria-describedby="body">
-  <div class="top"><span class="kind"><span id="kind">Alert</span></span><span class="meta" id="meta"></span></div>
-  <h1 id="title"></h1>
-  <p id="body"></p>
-  <div class="actions">
-    <button class="open" id="open">OPEN BOOKING PAGE</button>
-    <button class="dismiss" id="dismiss">Dismiss (Esc)</button>
-    <span class="hint">Flashes and rings until you dismiss it</span>
+<div class="ticket" role="alertdialog" aria-labelledby="title" aria-describedby="body">
+  <div class="main">
+    <div class="top"><span>Admit one · TicketWatch</span><span class="meta" id="meta"></span></div>
+    <h1 id="title"></h1>
+    <p id="body"></p>
+    <div class="actions">
+      <button class="open" id="open">Open booking page</button>
+      <button class="dismiss" id="dismiss">Dismiss (Esc)</button>
+      <span class="hint">Rings until you dismiss it</span>
+    </div>
   </div>
+  <div class="stub" aria-hidden="true"><span class="stamp" id="kind">Alert</span><span class="small">Book now</span></div>
 </div>
 <script>
 'use strict';
@@ -43,11 +58,11 @@ const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 async function start() {
   const a = await window.pywebview.api.get();
   document.getElementById('kind').textContent = a.label || 'Alert';
-  document.getElementById('meta').textContent = ['TicketWatch', a.site_name, 'just now'].filter(Boolean).join(' · ');
+  document.getElementById('meta').textContent = [a.site_name, 'just now'].filter(Boolean).join(' · ');
   document.getElementById('title').textContent = a.title;
   document.getElementById('body').textContent = a.body;
   const open = document.getElementById('open');
-  open.textContent = a.site_name ? `OPEN ${a.site_name.toUpperCase()}` : 'OPEN BOOKING PAGE';
+  open.textContent = a.site_name ? `Open ${a.site_name}` : 'Open booking page';
   open.onclick = () => window.pywebview.api.open_site();
   document.getElementById('dismiss').onclick = () => window.pywebview.api.dismiss();
   document.addEventListener('keydown', e => { if (e.key === 'Escape') window.pywebview.api.dismiss(); });

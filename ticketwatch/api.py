@@ -88,7 +88,8 @@ class Api:
         else:
             label, tone = "Waiting for first check", "muted"
         last = max((r[2].get("at", 0) for r in rows), default=None)
-        return {**w, "summary": {"label": label, "tone": tone, "last_checked": last,
+        count = max((r[2].get("theatres", 0) for r in open_rows), default=0) if tone == "open" else None
+        return {**w, "summary": {"label": label, "tone": tone, "last_checked": last, "count": count,
                                  "problem": problem[2].get("message") if problem else ""}}
 
     # ------------------------------------------------------------ movies
