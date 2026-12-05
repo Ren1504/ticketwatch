@@ -134,6 +134,22 @@ function renderNav() {
     onclick: () => v === 'edit' ? startDraft() : go(v),
   }, h('span', {}, label), v === 'alerts' && S.live.unread ? h('span', { class: 'badge' }, S.live.unread) : null)));
 }
+// The watcher's status light is a film reel: a disc with five spool holes and a hub, cut out with even-odd fill.
+function reel(state) {
+  const NS = 'http://www.w3.org/2000/svg', c = 12;
+  const ring = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+  let d = ring(c, c, 11) + ring(c, c, 1.6);
+  for (let i = 0; i < 5; i++) {
+    const a = (i * 72 - 90) * Math.PI / 180;
+    d += ring(+(c + 6 * Math.cos(a)).toFixed(2), +(c + 6 * Math.sin(a)).toFixed(2), 2.7);
+  }
+  const el = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  el.setAttribute('viewBox', '0 0 24 24'); el.setAttribute('width', 22); el.setAttribute('height', 22);
+  el.setAttribute('class', 'reel ' + state); el.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', d); path.setAttribute('fill-rule', 'evenodd'); path.setAttribute('fill', 'currentColor');
+  el.append(path);
+  return el;
+}
 function renderWatcher() {
   const st = S.live.status || {}, paused = S.boot?.settings.paused;
   const state = paused ? 'paused' : (st.state || 'starting');
@@ -141,7 +157,7 @@ function renderWatcher() {
   const sub = state === 'checking' ? st.message : state === 'paused' ? 'No checks until you resume' :
     st.next_cycle ? `Next check ${until(st.next_cycle)}` : (st.message || '');
   document.getElementById('watcher').replaceChildren(
-    h('span', { class: 'dot ' + state }),
+    reel(state),
     h('div', { class: 'txt', title: state === 'error' ? st.message : sub },
       h('span', { class: 'msg' }, label), h('span', { class: 'sub' }, state === 'error' ? st.message : sub)),
     h('button', { class: 'icon-btn', 'aria-label': 'Check now', title: 'Check now', onclick: async () => { await call('check_now'); toast('Checking now…'); } }, svg(ICON.refresh, 16)),

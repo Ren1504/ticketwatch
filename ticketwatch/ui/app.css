@@ -29,7 +29,7 @@
   --red-on-dark: #F0596B;     /* red text on dark */
   --red-soft: rgba(200, 16, 46, .14);
 
-  --ok: #5DBB7A; --fill: #E3A73E; --full: #E8564B; --gone: #6E655C;
+  --bulb: #F2B450; --ok: #5DBB7A; --fill: #E3A73E; --full: #E8564B; --gone: #6E655C;
 
   --radius: 6px;
   --page: 1240px;
@@ -99,6 +99,13 @@ h3 { font-size: 17px; letter-spacing: .04em; }
 .status .msg { font: 600 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .status .sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
 .status .icon-btn { width: 34px; height: 34px; border: 1px solid var(--line-2); }
+/* film reel status light: warm bulb amber, spinning while a check runs */
+.reel { flex: none; color: var(--bulb); filter: drop-shadow(0 0 4px rgba(242, 180, 80, .45)); transform-origin: 50% 50%; }
+.reel.checking { animation: reel-spin 1.4s linear infinite; }
+.reel.starting { animation: reel-spin 3s linear infinite; opacity: .75; }
+.reel.paused { color: var(--gone); filter: none; }
+.reel.error { color: var(--red-on-dark); filter: drop-shadow(0 0 4px rgba(240, 89, 107, .4)); }
+@keyframes reel-spin { to { transform: rotate(360deg); } }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gone); flex: none; }
 .dot.idle { background: var(--ok); }
 .dot.checking { background: var(--red-on-dark); animation: pulse 1s ease-in-out infinite; }
