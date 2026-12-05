@@ -317,21 +317,76 @@ def check(page, movie: dict, city: dict, date: str, languages: list[str] | None 
     return Snapshot(KEY, date, OPEN, merge_theatres(groups), url=open_url, city_cinemas=cinemas)
 
 
+def embedded_discovery(html: str, pathname: str) -> dict | None:
+    """The discover API data that BookMyShow now renders into the page's __INITIAL_STATE__."""
+    key = f'"getDiscoveryData-{pathname}-"'
+    dec, pos = json.JSONDecoder(), 0
+    while (i := html.find(key, pos)) >= 0:
+        pos = i + 1
+        start = html.find("{", i + len(key))
+        if start < 0 or html[i + len(key):start].strip() != ":":
+            continue
+        try:
+            data = dec.raw_decode(html, start)[0].get("data")
+        except (ValueError, AttributeError):
+            continue
+        if isinstance(data, dict) and data.get("listings"):
+            return data
+    return None
+
+
+def _load_watching(page, url: str, marker: str) -> dict | None:
+    """Load a page and return the JSON of the first OK response whose URL has `marker`, if one came."""
+    got = []
+
+    def on_response(r):
+        if not got and marker in r.url and r.status == 200:
+            got.append(r)
+
+    page.on("response", on_response)
+    try:
+        load(page, url, settle_ms=500)
+    finally:
+        page.remove_listener("response", on_response)
+    try:
+        return got[0].json() if got else None
+    except Exception:
+        return None
+
+
+def _fetch_json(page, path: str) -> dict | None:
+    """Fetch a same-site API path from inside the page (it carries the site's cookies)."""
+    try:
+        return page.evaluate("""async p => { const r = await fetch(p, { credentials: 'include' });
+            return r.ok ? r.json() : null; }""", path)
+    except Exception:
+        return None
+
+
 def discover(page, city_slug: str) -> dict:
-    """Now-showing and upcoming movies, plus the city list, for one city."""
+    """Now-showing and upcoming movies, plus the city list, for one city.
+
+    The list used to come from a discover API call the page made; now the server usually renders it
+    into the page itself, so take whichever is there.
+    """
     result = {"movies": [], "cities": []}
     for path, status in ((f"explore/movies-{city_slug}", "now"), (f"explore/upcoming-movies-{city_slug}", "upcoming")):
-        api = f"/discover/{path.split('/')[1]}"
-        with page.expect_response(lambda r: api in r.url and r.status == 200, timeout=45_000) as info:
-            load(page, f"{BASE}/{path}", settle_ms=500)
+        data = _load_watching(page, f"{BASE}/{path}", f"/discover/{path.split('/')[1]}")
+        if not data:
+            data = embedded_discovery(page.content(), f"/{path}")
+        if not data and status == "now":
+            raise Unreadable("BookMyShow's movie list couldn't be read")
         try:
-            result["movies"] += parse_movie_list(info.value.json(), status)
+            result["movies"] += parse_movie_list(data or {}, status)
         except Exception:
             pass
     return result
 
 
 def fetch_cities(page) -> list[dict]:
-    with page.expect_response(lambda r: "/discover/regions" in r.url and r.status == 200, timeout=45_000) as info:
-        load(page, f"{BASE}/explore/home", settle_ms=500)
-    return parse_regions(info.value.json())
+    data = _load_watching(page, f"{BASE}/explore/home", "/discover/regions")
+    if not data:
+        data = _fetch_json(page, "/api/explore/v1/discover/regions")
+    if not data:
+        raise Unreadable("BookMyShow's city list couldn't be read")
+    return parse_regions(data)

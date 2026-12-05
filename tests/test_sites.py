@@ -208,3 +208,19 @@ def test_district_movie_links():
     movie = {"district": {"slug": "avengers-doomsday", "id": "176735"}}
     assert district.showtimes_url(movie, "chennai", "20261217") == \
         "https://www.district.in/movies/avengers-doomsday-movie-tickets-in-chennai-MV176735?fromdate=2026-12-17"
+
+
+def test_bms_movie_list_embedded_in_page():
+    """BookMyShow now renders the discover data into __INITIAL_STATE__ instead of fetching it."""
+    card = {"ctaUrl": "https://in.bookmyshow.com/movies/chennai/train/ET00522201",
+            "text": [{"components": [{"text": "Train"}]}, {"components": [{"text": "UA13+"}]},
+                     {"components": [{"text": "Tamil"}]}],
+            "image": {"url": "https://x/train.jpg"}}
+    pending = {"getDiscoveryData-/explore/movies-chennai-": {"status": "uninitialized"}}
+    done = {"getDiscoveryData-/explore/movies-chennai-": {"status": "fulfilled", "data": {"listings": [{"cards": [card]}]}}}
+    html = ("<script>window.__INITIAL_STATE__ = " + json.dumps({"exploreApi": {"queries": pending}}) + "</script>"
+            "<script>window.__INITIAL_STATE__ = " + json.dumps({"exploreApi": {"queries": done}}) + "</script>")
+    data = bms.embedded_discovery(html, "/explore/movies-chennai")
+    movies = bms.parse_movie_list(data, "now")
+    assert [(m["title"], m["language"], m["bms"]["code"]) for m in movies] == [("Train", "Tamil", "ET00522201")]
+    assert bms.embedded_discovery(html, "/explore/upcoming-movies-chennai") is None
