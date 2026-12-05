@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Ren1504/ticketwatch/releases/latest/download/TicketWatch-Setup-1.0.0.exe"><b>⬇ Download TicketWatch 1.0.0 for Windows</b></a>
+  <a href="https://github.com/Ren1504/ticketwatch/releases/latest/download/TicketWatch-Setup-1.1.0.exe"><b>⬇ Download TicketWatch 1.1.0 for Windows</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/Ren1504/ticketwatch/releases">All releases</a>
 </p>
@@ -56,7 +56,7 @@ You don't need an account, and you don't need to install anything else.
 
 ## Install
 
-1. **Download** [`TicketWatch-Setup-1.0.0.exe`](https://github.com/Ren1504/ticketwatch/releases/latest/download/TicketWatch-Setup-1.0.0.exe) from the [Releases page](https://github.com/Ren1504/ticketwatch/releases).
+1. **Download** [`TicketWatch-Setup-1.1.0.exe`](https://github.com/Ren1504/ticketwatch/releases/latest/download/TicketWatch-Setup-1.1.0.exe) from the [Releases page](https://github.com/Ren1504/ticketwatch/releases).
 2. **Run it.** Windows may show a blue **"Windows protected your PC"** box, because the app is new and not signed with a paid certificate. Click **More info**, then **Run anyway**.
 3. **Follow the installer.** Leave **Create a desktop shortcut** ticked if you want one, then click **Next** and **Install**.
 
