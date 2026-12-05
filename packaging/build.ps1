@@ -1,4 +1,4 @@
-# Builds dist\TicketWatch\TicketWatch.exe and the installer dist\TicketWatch-Setup-<version>.exe.
+# Builds dist\TicketWatch\TicketWatch.exe and the installer dist\TicketWatch-Setup.exe.
 # Needs: .venv with the app installed, PyInstaller in it, and Inno Setup 6.
 #   .venv\Scripts\pip install -e . pyinstaller
 #   winget install JRSoftware.InnoSetup
@@ -28,4 +28,4 @@ if (-not $iscc) { throw "Inno Setup 6 not found: winget install JRSoftware.InnoS
 & $iscc /Qp "/DAppVersion=$version" packaging\installer.iss
 if ($LASTEXITCODE) { throw "Inno Setup failed" }
 
-Get-Item "dist\TicketWatch-Setup-$version.exe" | Select-Object FullName, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 1) } }
+Get-Item "dist\TicketWatch-Setup.exe" | Select-Object FullName, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 1) } }
